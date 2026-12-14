@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة ومراقبة صيانة المعدات - Multi-Hotel CMMS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', sans-serif; background-color: #f8fafc; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .print-area { box-shadow: none !important; border: none !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
+        <div class="bg-amber-500 text-slate-900 font-extrabold w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow">CM</div>
+        <div>
+          <h1 class="font-bold text-base md:text-lg leading-tight" id="navSystemTitle">نظام إدارة صيانة المعدات</h1>
+          <p class="text-xs text-slate-300" id="navRoleBadge">بوابة الفحص والباركود</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 md:gap-3">
+        <!-- Cloud Sync Status -->
+        <span id="cloudStatusBadge" class="text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="cloudDot"></span>
+          <span id="cloudText">جاري الربط...</span>
+        </span>
+
+        <!-- Notifications Bell (Admin & Tech) -->
+        <div class="relative hidden" id="notifBellWrapper">
+          <button onclick="toggleNotifDropdown()" class="relative p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white transition">
+            <span class="text-lg">🔔</span>
+            <span id="notifCountBadge" class="hidden absolute -top-1 -right-1 bg-rose-600 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">0</span>
+          </button>
+          <div id="notifDropdown" class="hidden absolute left-0 mt-2 w-80 bg-white text-slate-800 rounded-2xl shadow-xl border border-slate-200 z-50 overflow-hidden">
+            <div class="p-3 bg-slate-100 border-b flex items-center justify-between">
+              <span class="font-bold text-sm">إشعارات الصيانة والأعطال</span>
+              <button onclick="markAllNotifsRead()" class="text-xs text-blue-600 hover:underline">تحديد كمقروء</button>
+            </div>
+            <div id="notifList" class="max-h-72 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Logout Button -->
+        <button id="logoutBtn" onclick="logout()" class="hidden px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+          خروج
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+    <!-- VIEW 1: LANDING / PORTAL -->
+    <section id="viewLanding" class="space-y-6">
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-10 text-center max-w-3xl mx-auto">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 text-3xl mb-4">🛠️</div>
+        <h2 class="text-2xl md:text-3xl font-extrabold text-slate-900 mb-2">بوابة متابعة وصيانة معدات الفنادق</h2>
+        <p class="text-slate-500 text-sm md:text-base mb-6">امسح ملصق الباركود (QR) على المعدة أو أدخل كود المعدة مباشرة لعرض بياناتها أو تسجيل بلاغ عطل</p>
+
+        <!-- Direct Code Lookup -->
+        <div class="max-w-md mx-auto flex gap-2 mb-8">
+          <input type="text" id="landingEqCodeInput" placeholder="أدخل كود المعدة (مثال: EQ-101)" class="flex-1 px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm font-bold text-center uppercase" />
+          <button onclick="openEquipmentByInput()" class="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+            عرض المعدة
+          </button>
+        </div>
+
+        <!-- Role Access Cards (No Admin button here as requested) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-right">
+          <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50 hover:border-emerald-400 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-2xl">👨‍🍳</span>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">دخول مباشر</span>
+            </div>
+            <h3 class="font-bold text-base text-slate-900 mb-1">زائر / موظف المطبخ أو المغسلة</h3>
+            <p class="text-xs text-slate-500 mb-4">استعراض حالة المعدة وإرسال بلاغ عطل فوري بدون كلمة مرور.</p>
+            <button onclick="enterAsVisitor()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">
+              دخول الزائر / المطبخ
+            </button>
+          </div>
+
+          <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50 hover:border-blue-400 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-2xl">👷‍♂️</span>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-700">برمز PIN</span>
+            </div>
+            <h3 class="font-bold text-base text-slate-900 mb-1">فني الصيانة / مسؤول الفندق</h3>
+            <p class="text-xs text-slate-500 mb-4">تسجيل أعمال الصيانة وقطع الغيار أو متابعة تقارير الفندق.</p>
+            <button onclick="openPinModal()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition">
+              دخول الفني ومسؤول الفندق
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Equipment Directory for Demo / Fast Access -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 max-w-5xl mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 class="font-bold text-lg text-slate-900">المعدات المسجلة حسب الفندق</h3>
+          <select id="landingHotelFilter" onchange="renderLandingEquipments()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white"></select>
+        </div>
+        <div id="landingEquipmentGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: EQUIPMENT DETAILS & MAINTENANCE -->
+    <section id="viewEquipment" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+        <button onclick="goHome()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-sm font-bold flex items-center gap-2">
+          <span>→</span> رجوع للقائمة
+        </button>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="printEquipmentReport()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold">
+            🖨️ طباعة تقرير المعدة (A4 / PDF)
+          </button>
+          <button onclick="openQrModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 text-sm font-bold">
+            📱 ملصق الباركود QR
+          </button>
+        </div>
+      </div>
+
+      <div id="equipmentDetailContainer" class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 space-y-6"></div>
+    </section>
+
+    <!-- VIEW 3: HOTEL MANAGER DASHBOARD -->
+    <section id="viewManager" class="hidden space-y-6">
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-100 text-indigo-700">لوحة مسؤول الفندق</span>
+          <h2 class="text-2xl font-extrabold text-slate-900 mt-1" id="mgrHotelName">الفندق</h2>
+          <p class="text-sm text-slate-500">متابعة الحالة الفنية للمعدات وبلاغات الصيانة وتقارير الفندق</p>
+        </div>
+        <button onclick="printHotelGeneralReport()" class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition">
+          📊 تقرير الحالة العامة للفندق (A4 / PDF)
+        </button>
+      </div>
+
+      <div id="mgrStatsGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6">
+        <h3 class="font-bold text-lg mb-4">قائمة معدات الفندق</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b">
+                <th class="p-3">الكود</th>
+                <th class="p-3">المعدة</th>
+                <th class="p-3">القسم / الموقع</th>
+                <th class="p-3">الحالة</th>
+                <th class="p-3">آخر صيانة</th>
+                <th class="p-3">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="mgrEquipmentTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: ADMIN CENTRAL DASHBOARD -->
+    <section id="viewAdmin" class="hidden space-y-6">
+      <div class="bg-slate-900 text-white rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-500 text-slate-900">الإدارة المركزية</span>
+          <h2 class="text-2xl font-extrabold mt-1">لوحة التحكم الشاملة للفنادق والمعدات</h2>
+          <p class="text-xs text-slate-300 mt-1">إدارة الفنادق، المعدات، الأرقام السرية (PIN)، قطع الغيار، ورابط الباركود</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openAddHotelModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ إضافة فندق</button>
+          <button onclick="openAddEquipmentModal()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold">+ إضافة معدة</button>
+        </div>
+      </div>
+
+      <!-- System Base URL & PIN Settings -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 space-y-4">
+          <h3 class="font-bold text-base text-slate-900">🔗 رابط النظام الأساسي للباركود (Base URL)</h3>
+          <p class="text-xs text-slate-500">يُضبط تلقائياً على رابط الاستضافة الحالي، ويمكنك تعديله وحفظه ليُطبع في جميع أكواد QR:</p>
+          <div class="flex gap-2">
+            <input type="text" id="adminBaseUrlInput" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" dir="ltr" />
+            <button onclick="saveBaseUrl()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">حفظ الرابط</button>
+          </div>
+          <div class="pt-2 border-t flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">الرقم السري للإدارة (Admin PIN):</span>
+            <div class="flex gap-2">
+              <input type="text" id="adminPinInput" class="w-28 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-center" />
+              <button onclick="saveAdminPin()" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">تحديث</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hotels & PINs Management -->
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 space-y-3">
+          <h3 class="font-bold text-base text-slate-900">🏨 الفنادق والأرقام السرية (مخفية عن شاشة الدخول)</h3>
+          <div id="adminHotelsList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <!-- Admin Equipment & Reports Filter -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="font-bold text-lg">إدارة المعدات والتقارير</h3>
+          <div class="flex flex-wrap gap-2">
+            <select id="adminHotelSelect" onchange="renderAdminEquipments()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold"></select>
+            <button onclick="printAdminSelectedHotelReport()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">
+              📊 تقرير الحالة العامة للفندق المحدد
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b">
+                <th class="p-3">الكود</th>
+                <th class="p-3">المعدة</th>
+                <th class="p-3">الفندق</th>
+                <th class="p-3">الحالة</th>
+                <th class="p-3">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="adminEquipmentTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer (Admin Login placed here only as requested) -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 mt-10 no-print">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+      <span>نظام إدارة ومراقبة صيانة معدات الفنادق والمطابخ (CMMS)</span>
+      <button onclick="openAdminLoginModal()" class="text-slate-500 hover:text-slate-900 font-bold underline">
+        🔐 دخول الإدارة
+      </button>
+    </div>
+  </footer>
+
+  <!-- MODALS -->
+  <!-- PIN Modal (Tech / Hotel Manager) -->
+  <div id="pinModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-xl">
+      <h3 class="font-bold text-lg text-slate-900">دخول الفني أو مسؤول الفندق</h3>
+      <p class="text-xs text-slate-500">أدخل الرمز السري (PIN) الخاص بك للمتابعة:</p>
+      <input type="password" id="rolePinInput" placeholder="••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center text-lg font-bold tracking-widest" />
+      <div class="flex gap-2">
+        <button onclick="submitRolePin()" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm">دخول</button>
+        <button onclick="closeModal('pinModal')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin PIN Modal -->
+  <div id="adminPinModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-xl">
+      <h3 class="font-bold text-lg text-slate-900">🔐 دخول الإدارة المركزية</h3>
+      <p class="text-xs text-slate-500">أدخل الرقم السري للإدارة:</p>
+      <input type="password" id="adminLoginPinInput" placeholder="••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center text-lg font-bold tracking-widest" />
+      <div class="flex gap-2">
+        <button onclick="submitAdminPin()" class="flex-1 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-sm">دخول الإدارة</button>
+        <button onclick="closeModal('adminPinModal')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Modal -->
+  <div id="qrModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-xl">
+      <h3 class="font-bold text-lg text-slate-900" id="qrEqTitle">باركود المعدة</h3>
+      <div id="qrCodeBox" class="flex justify-center p-4 bg-white border rounded-2xl mx-auto w-fit"></div>
+      <p class="text-[11px] text-slate-500 break-all font-mono" id="qrUrlText" dir="ltr"></p>
+      <div class="flex gap-2">
+        <button onclick="window.print()" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-900 font-bold text-sm">طباعة الملصق</button>
+        <button onclick="closeModal('qrModal')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Hotel Modal -->
+  <div id="addHotelModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <h3 class="font-bold text-lg">إضافة فندق جديد</h3>
+      <input type="text" id="newHotelName" placeholder="اسم الفندق" class="w-full px-4 py-2.5 rounded-xl border text-sm" />
+      <input type="text" id="newHotelTechPin" placeholder="رمز PIN للفنيين (مثال: 1122)" class="w-full px-4 py-2.5 rounded-xl border text-sm" />
+      <input type="text" id="newHotelMgrPin" placeholder="رمز PIN لمسؤول الفندق (مثال: 3344)" class="w-full px-4 py-2.5 rounded-xl border text-sm" />
+      <div class="flex gap-2">
+        <button onclick="saveNewHotel()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">حفظ الفندق</button>
+        <button onclick="closeModal('addHotelModal')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-sm font-bold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Equipment Modal -->
+  <div id="addEquipmentModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-3 shadow-xl">
+      <h3 class="font-bold text-lg">إضافة معدة جديدة</h3>
+      <select id="newEqHotelId" class="w-full px-4 py-2.5 rounded-xl border text-sm"></select>
+      <input type="text" id="newEqCode" placeholder="كود المعدة (مثال: EQ-205)" class="w-full px-4 py-2.5 rounded-xl border text-sm uppercase" />
+      <input type="text" id="newEqName" placeholder="اسم المعدة (مثال: غسالة أطباق هوبرت)" class="w-full px-4 py-2.5 rounded-xl border text-sm" />
+      <input type="text" id="newEqLocation" placeholder="الموقع / القسم (مثال: المطبخ الرئيسي)" class="w-full px-4 py-2.5 rounded-xl border text-sm" />
+      <input type="text" id="newEqSpecs" placeholder="المواصفات الفنية (مثال: 380V - 18kW)" class="w-full px-4 py-2.5 rounded-xl border text-sm" />
+      <div class="flex gap-2 pt-2">
+        <button onclick="saveNewEquipment()" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-900 font-bold text-sm">حفظ المعدة</button>
+        <button onclick="closeModal('addEquipmentModal')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-sm font-bold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Spare Part Image Modal -->
+  <div id="partImageModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <h3 class="font-bold text-lg">🖼️ تغيير صورة قطعة الغيار</h3>
+      <p class="text-xs text-slate-500">اختر صورة من جهازك أو الصق رابط صورة مباشر:</p>
+      <input type="file" id="partImageFileInput" accept="image/*" class="w-full text-xs border p-2 rounded-xl" />
+      <input type="text" id="partImageUrlInput" placeholder="أو رابط الصورة https://..." class="w-full px-3 py-2 rounded-xl border text-xs" dir="ltr" />
+      <div class="flex gap-2">
+        <button onclick="savePartImage()" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm">حفظ الصورة</button>
+        <button onclick="closeModal('partImageModal')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-sm font-bold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK + App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCJwSELe8ml2eRH9kmRT3zox0Iny4eFsWo",
+      authDomain: "maintenance-and-monitoring.firebaseapp.com",
+      projectId: "maintenance-and-monitoring",
+      storageBucket: "maintenance-and-monitoring.firebasestorage.app",
+      messagingSenderId: "508607987056",
+      appId: "1:508607987056:web:9f1b9da3c0f50843f923b5",
+      measurementId: "G-XDHHWEYH60"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const STATE_DOC_REF = doc(db, "cmms_production", "main_state");
+
+    const defaultBaseUrl = window.location.origin && window.location.origin !== "null"
+      ? window.location.origin + window.location.pathname
+      : "https://maintenance-and-monitoring.web.app/";
+
+    const defaultState = {
+      adminPin: "9999",
+      baseUrl: defaultBaseUrl,
+      hotels: [
+        { id: "H1", name: "فندق الصفوة الملكي - مكة", techPin: "1111", mgrPin: "2222" },
+        { id: "H2", name: "فندق برج الساعة - مكة", techPin: "3333", mgrPin: "4444" }
+      ],
+      equipments: [
+        {
+          id: "EQ-101",
+          hotelId: "H1",
+          name: "غسالة أطباق نفقية Hobart",
+          location: "المطبخ الرئيسي - الدور الأول",
+          specs: "380V / 3 Phase / 24kW - Booster 85°C",
+          status: "working",
+          lastMaintenance: "2026-12-10 - فحص سخانات البوستر وتنظيف الفلاتر",
+          parts: [
+            { id: "P1", name: "سخان بوستر 9kW نحاس", code: "HT-900", qty: 2, img: "https://placehold.co/300x200/e2e8f0/1e293b?text=Booster+Heater" },
+            { id: "P2", name: "كونتاكتور 40 أمبير", code: "CNT-40", qty: 3, img: "https://placehold.co/300x200/e2e8f0/1e293b?text=Contactor+40A" }
+          ],
+          logs: [
+            { date: "2026-12-10", by: "م. محمد الشربيني", type: "صيانة وقائية", note: "قياس الأمبير وضبط ثرموستات الشطف على 85 درجة" }
+          ]
+        },
+        {
+          id: "EQ-102",
+          hotelId: "H1",
+          name: "غرفة تجميد Walk-in Freezer",
+          location: "مستودع اللحوم - البدروم",
+          specs: "Copeland Scroll 5HP - R404A - Temp -18°C",
+          status: "maintenance",
+          lastMaintenance: "2026-12-13 - متابعة دورة إذابة الثلج Defrost",
+          parts: [
+            { id: "P3", name: "سخان إذابة ثلج مبخر", code: "DEF-220", qty: 2, img: "https://placehold.co/300x200/e2e8f0/1e293b?text=Defrost+Heater" }
+          ],
+          logs: [
+            { date: "2026-12-13", by: "فني تبريد", type: "فحص", note: "تم فحص حساس الديفروست وضبط التايمر" }
+          ]
+        },
+        {
+          id: "EQ-201",
+          hotelId: "H2",
+          name: "فرن كومبي Rational 10 صواني",
+          location: "مطبخ البوفيه المفتوح",
+          specs: "380V / 18.6kW - Steam & Convection",
+          status: "working",
+          lastMaintenance: "2026-12-08 - إزالة تكلسات الغلاية",
+          parts: [],
+          logs: []
+        }
+      ],
+      notifications: [
+        { id: "N1", text: "تم تفعيل الربط السحابي لنظام صيانة المعدات بنجاح", time: "الآن", read: false }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem("cmms_state_v3")) || defaultState;
+    let currentUser = { role: "visitor", hotelId: null };
+    let selectedEqId = null;
+    let editingPartRef = null;
+
+    function setCloudStatus(connected, text) {
+      const badge = document.getElementById("cloudStatusBadge");
+      const dot = document.getElementById("cloudDot");
+      const txt = document.getElementById("cloudText");
+      txt.textContent = text;
+      if (connected) {
+        badge.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+      } else {
+        badge.className = "text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1.5";
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+      }
+    }
+
+    async function persistState() {
+      localStorage.setItem("cmms_state_v3", JSON.stringify(state));
+      try {
+        await setDoc(STATE_DOC_REF, state);
+        setCloudStatus(true, "متصل بالسحابة");
+      } catch (err) {
+        console.warn("Firestore sync pending (enable Firestore in Test Mode):", err);
+        setCloudStatus(false, "محلي (فعّل Firestore)");
+      }
+    }
+
+    // Initialize Cloud Sync
+    (async () => {
+      try {
+        const snap = await getDoc(STATE_DOC_REF);
+        if (snap.exists()) {
+          state = snap.data();
+          localStorage.setItem("cmms_state_v3", JSON.stringify(state));
+        } else {
+          await setDoc(STATE_DOC_REF, state);
+        }
+        setCloudStatus(true, "متصل بالسحابة");
+
+        onSnapshot(STATE_DOC_REF, (docSnap) => {
+          if (docSnap.exists()) {
+            state = docSnap.data();
+            localStorage.setItem("cmms_state_v3", JSON.stringify(state));
+            refreshCurrentView();
+          }
+        });
+      } catch (e) {
+        setCloudStatus(false, "محلي (فعّل Firestore)");
+      }
+      handleUrlParams();
+      refreshCurrentView();
+    })();
+
+    function handleUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const eqParam = params.get("eq");
+      const adminParam = params.get("admin");
+      if (adminParam === "1") {
+        openAdminLoginModal();
+      } else if (eqParam) {
+        const found = state.equipments.find(e => e.id.toUpperCase() === eqParam.toUpperCase());
+        if (found) openEquipmentDetail(found.id);
+      }
+    }
+
+    function refreshCurrentView() {
+      renderLandingFilters();
+      renderLandingEquipments();
+      updateNotifUI();
+      if (!document.getElementById("viewEquipment").classList.contains("hidden") && selectedEqId) {
+        openEquipmentDetail(selectedEqId);
+      }
+      if (!document.getElementById("viewManager").classList.contains("hidden")) {
+        renderManagerDashboard();
+      }
+      if (!document.getElementById("viewAdmin").classList.contains("hidden")) {
+        renderAdminDashboard();
+      }
+    }
+
+    window.goHome = () => {
+      ["viewLanding", "viewEquipment", "viewManager", "viewAdmin"].forEach(id => document.getElementById(id).classList.add("hidden"));
+      if (currentUser.role === "manager") {
+        document.getElementById("viewManager").classList.remove("hidden");
+        renderManagerDashboard();
+      } else if (currentUser.role === "admin") {
+        document.getElementById("viewAdmin").classList.remove("hidden");
+        renderAdminDashboard();
+      } else {
+        document.getElementById("viewLanding").classList.remove("hidden");
+        renderLandingFilters();
+        renderLandingEquipments();
+      }
+    };
+
+    window.enterAsVisitor = () => {
+      currentUser = { role: "visitor", hotelId: null };
+      document.getElementById("navRoleBadge").textContent = "وضع الزائر / المطبخ";
+      document.getElementById("logoutBtn").classList.add("hidden");
+      document.getElementById("notifBellWrapper").classList.add("hidden");
+      goHome();
+    };
+
+    window.openPinModal = () => {
+      document.getElementById("rolePinInput").value = "";
+      document.getElementById("pinModal").classList.remove("hidden");
+    };
+
+    window.submitRolePin = () => {
+      const pin = document.getElementById("rolePinInput").value.trim();
+      const techHotel = state.hotels.find(h => h.techPin === pin);
+      if (techHotel) {
+        currentUser = { role: "tech", hotelId: techHotel.id };
+        document.getElementById("navRoleBadge").textContent = `فني صيانة - ${techHotel.name}`;
+        document.getElementById("logoutBtn").classList.remove("hidden");
+        document.getElementById("notifBellWrapper").classList.remove("hidden");
+        closeModal("pinModal");
+        goHome();
+        return;
+      }
+      const mgrHotel = state.hotels.find(h => h.mgrPin === pin);
+      if (mgrHotel) {
+        currentUser = { role: "manager", hotelId: mgrHotel.id };
+        document.getElementById("navRoleBadge").textContent = `مسؤول الفندق - ${mgrHotel.name}`;
+        document.getElementById("logoutBtn").classList.remove("hidden");
+        document.getElementById("notifBellWrapper").classList.add("hidden");
+        closeModal("pinModal");
+        goHome();
+        return;
+      }
+      alert("الرمز السري غير صحيح!");
+    };
+
+    window.openAdminLoginModal = () => {
+      document.getElementById("adminLoginPinInput").value = "";
+      document.getElementById("adminPinModal").classList.remove("hidden");
+    };
+
+    window.submitAdminPin = () => {
+      const pin = document.getElementById("adminLoginPinInput").value.trim();
+      if (pin === state.adminPin) {
+        currentUser = { role: "admin", hotelId: null };
+        document.getElementById("navRoleBadge").textContent = "الإدارة المركزية";
+        document.getElementById("logoutBtn").classList.remove("hidden");
+        document.getElementById("notifBellWrapper").classList.remove("hidden");
+        closeModal("adminPinModal");
+        goHome();
+      } else {
+        alert("الرقم السري للإدارة غير صحيح!");
+      }
+    };
+
+    window.logout = () => {
+      currentUser = { role: "visitor", hotelId: null };
+      document.getElementById("navRoleBadge").textContent = "بوابة الفحص والباركود";
+      document.getElementById("logoutBtn").classList.add("hidden");
+      document.getElementById("notifBellWrapper").classList.add("hidden");
+      goHome();
+    };
+
+    window.closeModal = (id) => document.getElementById(id).classList.add("hidden");
+
+    function statusBadge(st) {
+      if (st === "working") return `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">تعمل بكفاءة</span>`;
+      if (st === "maintenance") return `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700">تحت الصيانة</span>`;
+      return `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">متوقفة / عطل</span>`;
+    }
+
+    function renderLandingFilters() {
+      const sel = document.getElementById("landingHotelFilter");
+      const prev = sel.value;
+      sel.innerHTML = `<option value="ALL">جميع الفنادق</option>` + state.hotels.map(h => `<option value="${h.id}">${h.name}</option>`).join("");
+      if (prev) sel.value = prev;
+    }
+
+    window.renderLandingEquipments = () => {
+      const filter = document.getElementById("landingHotelFilter").value || "ALL";
+      const list = filter === "ALL" ? state.equipments : state.equipments.filter(e => e.hotelId === filter);
+      const grid = document.getElementById("landingEquipmentGrid");
+      grid.innerHTML = list.map(eq => {
+        const hotel = state.hotels.find(h => h.id === eq.hotelId);
+        return `
+          <div onclick="openEquipmentDetail('${eq.id}')" class="cursor-pointer p-4 rounded-2xl border border-slate-200 hover:border-amber-500 bg-slate-50/70 hover:bg-white transition space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-800">${eq.id}</span>
+              ${statusBadge(eq.status)}
+            </div>
+            <h4 class="font-bold text-slate-900 text-sm">${eq.name}</h4>
+            <p class="text-xs text-slate-500">${hotel ? hotel.name : ""} • ${eq.location}</p>
+          </div>
+        `;
+      }).join("");
+    };
+
+    window.openEquipmentByInput = () => {
+      const code = document.getElementById("landingEqCodeInput").value.trim().toUpperCase();
+      const eq = state.equipments.find(e => e.id.toUpperCase() === code);
+      if (!eq) return alert("لم يتم العثور على معدة بهذا الكود!");
+      openEquipmentDetail(eq.id);
+    };
+
+    window.openEquipmentDetail = (eqId) => {
+      selectedEqId = eqId;
+      const eq = state.equipments.find(e => e.id === eqId);
+      if (!eq) return;
+      const hotel = state.hotels.find(h => h.id === eq.hotelId);
+
+      ["viewLanding", "viewManager", "viewAdmin"].forEach(id => document.getElementById(id).classList.add("hidden"));
+      document.getElementById("viewEquipment").classList.remove("hidden");
+
+      const canEdit = currentUser.role === "tech" || currentUser.role === "admin";
+      const isAdmin = currentUser.role === "admin";
+
+      document.getElementById("equipmentDetailContainer").innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b pb-5">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-3 py-1 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold">${eq.id}</span>
+              ${statusBadge(eq.status)}
+            </div>
+            <h2 class="text-2xl font-extrabold text-slate-900">${eq.name}</h2>
+            <p class="text-sm text-slate-500 mt-1">${hotel ? hotel.name : ""} | ${eq.location}</p>
+            <p class="text-xs font-mono text-slate-600 mt-1 bg-slate-100 inline-block px-2.5 py-1 rounded">${eq.specs}</p>
+          </div>
+
+          ${canEdit ? `
+            <div class="bg-slate-50 p-3 rounded-2xl border space-y-2">
+              <label class="block text-xs font-bold text-slate-700">تحديث الحالة الفنية:</label>
+              <select onchange="updateEqStatus('${eq.id}', this.value)" class="px-3 py-2 rounded-xl border text-xs font-bold bg-white">
+                <option value="working" ${eq.status === "working" ? "selected" : ""}>تعمل بكفاءة</option>
+                <option value="maintenance" ${eq.status === "maintenance" ? "selected" : ""}>تحت الصيانة</option>
+                <option value="stopped" ${eq.status === "stopped" ? "selected" : ""}>متوقفة / عطل</option>
+              </select>
+            </div>
+          ` : ""}
+        </div>
+
+        <!-- Report Fault (Visitor / Kitchen) -->
+        <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-4 space-y-3 no-print">
+          <h3 class="font-bold text-sm text-rose-900">🚨 الإبلاغ عن عطل أو ملاحظة تشغيلية</h3>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="faultInputText" placeholder="اكتب وصف العطل (مثال: تسريب مياه أو عدم تسخين)..." class="flex-1 px-3 py-2 rounded-xl border border-rose-200 text-xs bg-white" />
+            <button onclick="reportFault('${eq.id}')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">إرسال بلاغ عطل</button>
+          </div>
+        </div>
+
+        <!-- Technician Maintenance Log Entry -->
+        ${canEdit ? `
+          <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 space-y-3 no-print">
+            <h3 class="font-bold text-sm text-blue-900">🔧 تسجيل إجراء صيانة جديد</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <input type="text" id="techNameInput" placeholder="اسم الفني / المشرف" class="px-3 py-2 rounded-xl border text-xs bg-white" />
+              <select id="techActionType" class="px-3 py-2 rounded-xl border text-xs bg-white">
+                <option value="صيانة وقائية">صيانة وقائية</option>
+                <option value="إصلاح عطل">إصلاح عطل</option>
+                <option value="تغيير قطعة غيار">تغيير قطعة غيار</option>
+              </select>
+              <input type="text" id="techNoteInput" placeholder="تفاصيل العمل والقياسات (أمبير / حرارة)..." class="px-3 py-2 rounded-xl border text-xs bg-white" />
+            </div>
+            <button onclick="addMaintenanceLog('${eq.id}')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">حفظ في سجل المعدة</button>
+          </div>
+        ` : ""}
+
+        <!-- Spare Parts -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base text-slate-900">⚙️ قطع الغيار المرتبطة بالمعدة</h3>
+            ${isAdmin ? `<button onclick="promptAddPart('${eq.id}')" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold no-print">+ إضافة قطعة غيار</button>` : ""}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            ${(eq.parts || []).length ? eq.parts.map(p => `
+              <div class="border rounded-2xl p-3 bg-slate-50 space-y-2">
+                <img src="${p.img}" alt="${p.name}" class="w-full h-32 object-cover rounded-xl bg-white border" />
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-xs text-slate-900">${p.name}</span>
+                  <span class="text-[11px] font-mono bg-slate-200 px-2 py-0.5 rounded">${p.code}</span>
+                </div>
+                <div class="flex items-center justify-between text-xs text-slate-600">
+                  <span>الرصيد: <b>${p.qty}</b></span>
+                  ${isAdmin ? `<button onclick="openPartImageModal('${eq.id}', '${p.id}')" class="text-blue-600 font-bold hover:underline no-print">🖼️ تغيير الصورة</button>` : ""}
+                </div>
+              </div>
+            `).join("") : `<p class="text-xs text-slate-400">لا توجد قطع غيار مسجلة لهذه المعدة بعد.</p>`}
+          </div>
+        </div>
+
+        <!-- Maintenance History -->
+        <div class="space-y-3">
+          <h3 class="font-bold text-base text-slate-900">📋 سجل الصيانة والبلاغات</h3>
+          <div class="space-y-2">
+            ${(eq.logs || []).length ? eq.logs.map(l => `
+              <div class="p-3 rounded-2xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <span class="font-bold text-slate-900">${l.type}</span> — <span class="text-slate-600">${l.note}</span>
+                </div>
+                <span class="text-slate-400 font-mono">${l.date} | ${l.by}</span>
+              </div>
+            `).join("") : `<p class="text-xs text-slate-400">لا توجد سجلات صيانة مسجلة حتى الآن.</p>`}
+          </div>
+        </div>
+      `;
+    };
+
+    window.updateEqStatus = async (eqId, status) => {
+      const eq = state.equipments.find(e => e.id === eqId);
+      if (eq) {
+        eq.status = status;
+        await persistState();
+        openEquipmentDetail(eqId);
+      }
+    };
+
+    window.reportFault = async (eqId) => {
+      const note = document.getElementById("faultInputText").value.trim();
+      if (!note) return alert("يرجى كتابة وصف العطل أولاً.");
+      const eq = state.equipments.find(e => e.id === eqId);
+      const today = new Date().toISOString().split("T")[0];
+      eq.logs.unshift({ date: today, by: "بلاغ قسم التشغيل / المطبخ", type: "🚨 بلاغ عطل", note });
+      eq.lastMaintenance = `${today} - بلاغ عطل: ${note}`;
+      state.notifications.unshift({
+        id: "N" + Date.now(),
+        text: `بلاغ عطل جديد على ${eq.name} (${eq.id}): ${note}`,
+        time: today,
+        read: false
+      });
+      await persistState();
+      openEquipmentDetail(eqId);
+      alert("تم إرسال بلاغ العطل وإشعار فريق الصيانة بنجاح!");
+    };
+
+    window.addMaintenanceLog = async (eqId) => {
+      const by = document.getElementById("techNameInput").value.trim() || "فني الصيانة";
+      const type = document.getElementById("techActionType").value;
+      const note = document.getElementById("techNoteInput").value.trim();
+      if (!note) return alert("أدخل تفاصيل الصيانة.");
+      const eq = state.equipments.find(e => e.id === eqId);
+      const today = new Date().toISOString().split("T")[0];
+      eq.logs.unshift({ date: today, by, type, note });
+      eq.lastMaintenance = `${today} - ${type}: ${note}`;
+      await persistState();
+      openEquipmentDetail(eqId);
+    };
+
+    window.promptAddPart = async (eqId) => {
+      const name = prompt("اسم قطعة الغيار:");
+      if (!name) return;
+      const code = prompt("كود القطعة:") || "SP-01";
+      const qty = parseInt(prompt("الكمية المتوفرة:") || "1", 10);
+      const eq = state.equipments.find(e => e.id === eqId);
+      eq.parts.push({
+        id: "P" + Date.now(),
+        name,
+        code,
+        qty,
+        img: "https://placehold.co/300x200/e2e8f0/1e293b?text=" + encodeURIComponent(code)
+      });
+      await persistState();
+      openEquipmentDetail(eqId);
+    };
+
+    window.openPartImageModal = (eqId, partId) => {
+      editingPartRef = { eqId, partId };
+      document.getElementById("partImageUrlInput").value = "";
+      document.getElementById("partImageFileInput").value = "";
+      document.getElementById("partImageModal").classList.remove("hidden");
+    };
+
+    window.savePartImage = async () => {
+      if (!editingPartRef) return;
+      const eq = state.equipments.find(e => e.id === editingPartRef.eqId);
+      const part = eq?.parts.find(p => p.id === editingPartRef.partId);
+      if (!part) return;
+
+      const fileInput = document.getElementById("partImageFileInput");
+      const urlInput = document.getElementById("partImageUrlInput").value.trim();
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          part.img = e.target.result;
+          await persistState();
+          closeModal("partImageModal");
+          openEquipmentDetail(eq.id);
+        };
+        reader.readAsDataURL(fileInput.files[0]);
+      } else if (urlInput) {
+        part.img = urlInput;
+        await persistState();
+        closeModal("partImageModal");
+        openEquipmentDetail(eq.id);
+      } else {
+        alert("اختر صورة من الجهاز أو أدخل رابطاً.");
+      }
+    };
+
+    window.openQrModal = () => {
+      const eq = state.equipments.find(e => e.id === selectedEqId);
+      if (!eq) return;
+      const cleanBase = state.baseUrl.split("?")[0];
+      const fullUrl = `${cleanBase}?eq=${encodeURIComponent(eq.id)}`;
+      document.getElementById("qrEqTitle").textContent = `${eq.name} (${eq.id})`;
+      document.getElementById("qrUrlText").textContent = fullUrl;
+      const box = document.getElementById("qrCodeBox");
+      box.innerHTML = "";
+      new QRCode(box, { text: fullUrl, width: 180, height: 180 });
+      document.getElementById("qrModal").classList.remove("hidden");
+    };
+
+    // Manager Dashboard
+    function renderManagerDashboard() {
+      const hotel = state.hotels.find(h => h.id === currentUser.hotelId);
+      document.getElementById("mgrHotelName").textContent = hotel ? hotel.name : "الفندق";
+      const eqs = state.equipments.filter(e => e.hotelId === currentUser.hotelId);
+      const working = eqs.filter(e => e.status === "working").length;
+      const maint = eqs.filter(e => e.status === "maintenance").length;
+      const stopped = eqs.filter(e => e.status === "stopped").length;
+
+      document.getElementById("mgrStatsGrid").innerHTML = `
+        <div class="bg-white p-4 rounded-2xl border"><p class="text-xs text-slate-500">إجمالي المعدات</p><p class="text-2xl font-extrabold">${eqs.length}</p></div>
+        <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200"><p class="text-xs text-emerald-700">تعمل بكفاءة</p><p class="text-2xl font-extrabold text-emerald-700">${working}</p></div>
+        <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200"><p class="text-xs text-amber-700">تحت الصيانة</p><p class="text-2xl font-extrabold text-amber-700">${maint}</p></div>
+        <div class="bg-rose-50 p-4 rounded-2xl border border-rose-200"><p class="text-xs text-rose-700">متوقفة</p><p class="text-2xl font-extrabold text-rose-700">${stopped}</p></div>
+      `;
+
+      document.getElementById("mgrEquipmentTable").innerHTML = eqs.map(eq => `
+        <tr>
+          <td class="p-3 font-mono font-bold">${eq.id}</td>
+          <td class="p-3 font-bold">${eq.name}</td>
+          <td class="p-3 text-slate-600">${eq.location}</td>
+          <td class="p-3">${statusBadge(eq.status)}</td>
+          <td class="p-3 text-xs text-slate-500">${eq.lastMaintenance || "-"}</td>
+          <td class="p-3"><button onclick="openEquipmentDetail('${eq.id}')" class="px-3 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">فتح</button></td>
+        </tr>
+      `).join("");
+    }
+
+    // Admin Dashboard
+    function renderAdminDashboard() {
+      document.getElementById("adminBaseUrlInput").value = state.baseUrl;
+      document.getElementById("adminPinInput").value = state.adminPin;
+
+      document.getElementById("adminHotelsList").innerHTML = state.hotels.map(h => `
+        <div class="p-3 rounded-xl border bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <p class="font-bold text-slate-900">${h.name}</p>
+            <p class="text-slate-500">PIN الفني: <b>${h.techPin}</b> | PIN المسؤول: <b>${h.mgrPin}</b></p>
+          </div>
+          <button onclick="deleteHotel('${h.id}')" class="text-rose-600 hover:underline font-bold">حذف</button>
+        </div>
+      `).join("");
+
+      const sel = document.getElementById("adminHotelSelect");
+      const prev = sel.value;
+      sel.innerHTML = state.hotels.map(h => `<option value="${h.id}">${h.name}</option>`).join("");
+      if (prev && state.hotels.some(h => h.id === prev)) sel.value = prev;
+      renderAdminEquipments();
+    }
+
+    window.renderAdminEquipments = () => {
+      const hId = document.getElementById("adminHotelSelect").value;
+      const list = state.equipments.filter(e => e.hotelId === hId);
+      document.getElementById("adminEquipmentTable").innerHTML = list.map(eq => {
+        const hotel = state.hotels.find(h => h.id === eq.hotelId);
+        return `
+          <tr>
+            <td class="p-3 font-mono font-bold">${eq.id}</td>
+            <td class="p-3 font-bold">${eq.name}</td>
+            <td class="p-3 text-xs">${hotel ? hotel.name : ""}</td>
+            <td class="p-3">${statusBadge(eq.status)}</td>
+            <td class="p-3 flex gap-2">
+              <button onclick="openEquipmentDetail('${eq.id}')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">إدارة</button>
+              <button onclick="deleteEquipment('${eq.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">حذف</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    };
+
+    window.saveBaseUrl = async () => {
+      state.baseUrl = document.getElementById("adminBaseUrlInput").value.trim();
+      await persistState();
+      alert("تم حفظ رابط الباركود الأساسي بنجاح!");
+    };
+
+    window.saveAdminPin = async () => {
+      const pin = document.getElementById("adminPinInput").value.trim();
+      if (!pin) return;
+      state.adminPin = pin;
+      await persistState();
+      alert("تم تحديث الرقم السري للإدارة.");
+    };
+
+    window.openAddHotelModal = () => document.getElementById("addHotelModal").classList.remove("hidden");
+    window.saveNewHotel = async () => {
+      const name = document.getElementById("newHotelName").value.trim();
+      const techPin = document.getElementById("newHotelTechPin").value.trim();
+      const mgrPin = document.getElementById("newHotelMgrPin").value.trim();
+      if (!name || !techPin || !mgrPin) return alert("أكمل جميع بيانات الفندق.");
+      state.hotels.push({ id: "H" + Date.now(), name, techPin, mgrPin });
+      await persistState();
+      closeModal("addHotelModal");
+      renderAdminDashboard();
+    };
+
+    window.deleteHotel = async (hId) => {
+      if (!confirm("هل تريد حذف هذا الفندق؟")) return;
+      state.hotels = state.hotels.filter(h => h.id !== hId);
+      await persistState();
+      renderAdminDashboard();
+    };
+
+    window.openAddEquipmentModal = () => {
+      document.getElementById("newEqHotelId").innerHTML = state.hotels.map(h => `<option value="${h.id}">${h.name}</option>`).join("");
+      document.getElementById("addEquipmentModal").classList.remove("hidden");
+    };
+
+    window.saveNewEquipment = async () => {
+      const hotelId = document.getElementById("newEqHotelId").value;
+      const id = document.getElementById("newEqCode").value.trim().toUpperCase();
+      const name = document.getElementById("newEqName").value.trim();
+      const location = document.getElementById("newEqLocation").value.trim();
+      const specs = document.getElementById("newEqSpecs").value.trim();
+      if (!id || !name) return alert("أدخل كود واسم المعدة.");
+      state.equipments.push({ id, hotelId, name, location, specs, status: "working", lastMaintenance: "-", parts: [], logs: [] });
+      await persistState();
+      closeModal("addEquipmentModal");
+      renderAdminDashboard();
+    };
+
+    window.deleteEquipment = async (eqId) => {
+      if (!confirm("هل تريد حذف المعدة؟")) return;
+      state.equipments = state.equipments.filter(e => e.id !== eqId);
+      await persistState();
+      renderAdminEquipments();
+    };
+
+    // Notifications
+    function updateNotifUI() {
+      const unread = (state.notifications || []).filter(n => !n.read).length;
+      const badge = document.getElementById("notifCountBadge");
+      if (unread > 0) {
+        badge.textContent = unread;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+      document.getElementById("notifList").innerHTML = (state.notifications || []).map(n => `
+        <div class="p-3 ${n.read ? "bg-white" : "bg-amber-50/70"}">
+          <p class="font-semibold text-slate-800">${n.text}</p>
+          <span class="text-[10px] text-slate-400">${n.time}</span>
+        </div>
+      `).join("") || `<div class="p-4 text-center text-slate-400">لا توجد إشعارات</div>`;
+    }
+
+    window.toggleNotifDropdown = () => document.getElementById("notifDropdown").classList.toggle("hidden");
+    window.markAllNotifsRead = async () => {
+      state.notifications.forEach(n => n.read = true);
+      await persistState();
+      updateNotifUI();
+    };
+
+    // A4 White Printable Reports
+    window.printHotelGeneralReport = (overrideHotelId) => {
+      const targetHotelId = overrideHotelId || currentUser.hotelId;
+      const hotel = state.hotels.find(h => h.id === targetHotelId);
+      const eqs = state.equipments.filter(e => e.hotelId === targetHotelId);
+      const working = eqs.filter(e => e.status === "working").length;
+      const maint = eqs.filter(e => e.status === "maintenance").length;
+      const stopped = eqs.filter(e => e.status === "stopped").length;
+      const now = new Date().toLocaleString("ar-SA");
+
+      const win = window.open("", "_blank");
+      win.document.write(`
+        <html lang="ar" dir="rtl">
+        <head>
+          <meta charset="UTF-8" />
+          <title>تقرير الحالة العامة للمعدات - ${hotel ? hotel.name : ""}</title>
+          <style>
+            body { font-family: Tahoma, Arial, sans-serif; background: #fff; color: #111; padding: 24px; }
+            .header { border-bottom: 2px solid #111; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+            .stats { display: flex; gap: 12px; margin-bottom: 20px; }
+            .stat-box { flex: 1; border: 1px solid #ccc; padding: 10px; border-radius: 6px; text-align: center; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            th, td { border: 1px solid #999; padding: 8px; text-align: right; }
+            th { background: #f1f5f9; }
+            .footer { margin-top: 40px; display: flex; justify-content: space-between; font-size: 13px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div>
+              <h2 style="margin:0;">تقرير الحالة العامة لمعدات الفندق</h2>
+              <p style="margin:4px 0 0;">المنشأة: <b>${hotel ? hotel.name : ""}</b></p>
+            </div>
+            <div style="text-align:left; font-size:12px;">
+              <div>تاريخ الإصدار: ${now}</div>
+              <div>مرجع التقرير: RPT-${Date.now().toString().slice(-6)}</div>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat-box">إجمالي المعدات<br><b>${eqs.length}</b></div>
+            <div class="stat-box">تعمل بكفاءة<br><b>${working}</b></div>
+            <div class="stat-box">تحت الصيانة<br><b>${maint}</b></div>
+            <div class="stat-box">متوقفة<br><b>${stopped}</b></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الكود</th>
+                <th>اسم المعدة</th>
+                <th>الموقع / القسم</th>
+                <th>الحالة الفنية</th>
+                <th>آخر صيانة / ملاحظة</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${eqs.map((eq, i) => `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td>${eq.id}</td>
+                  <td>${eq.name}</td>
+                  <td>${eq.location}</td>
+                  <td>${eq.status === "working" ? "تعمل" : eq.status === "maintenance" ? "تحت الصيانة" : "متوقفة"}</td>
+                  <td>${eq.lastMaintenance || "-"}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+          <div class="footer">
+            <div>اعتماد مشرف الصيانة: ............................</div>
+            <div>اعتماد مسؤول الفندق: ............................</div>
+          </div>
+          <script>window.onload = () => window.print();<\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    };
+
+    window.printAdminSelectedHotelReport = () => {
+      const hId = document.getElementById("adminHotelSelect").value;
+      printHotelGeneralReport(hId);
+    };
+
+    window.printEquipmentReport = () => {
+      const eq = state.equipments.find(e => e.id === selectedEqId);
+      if (!eq) return;
+      const hotel = state.hotels.find(h => h.id === eq.hotelId);
+      const win = window.open("", "_blank");
+      win.document.write(`
+        <html lang="ar" dir="rtl">
+        <head>
+          <meta charset="UTF-8" />
+          <title>تقرير معدة - ${eq.id}</title>
+          <style>
+            body { font-family: Tahoma, Arial, sans-serif; background: #fff; color: #111; padding: 24px; }
+            h2 { border-bottom: 2px solid #111; padding-bottom: 8px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 12px; }
+            th, td { border: 1px solid #999; padding: 8px; text-align: right; }
+            th { background: #f1f5f9; }
+          </style>
+        </head>
+        <body>
+          <h2>بطاقة وتقرير صيانة معدة (${eq.id})</h2>
+          <p><b>الفندق:</b> ${hotel ? hotel.name : ""} | <b>المعدة:</b> ${eq.name}</p>
+          <p><b>الموقع:</b> ${eq.location} | <b>المواصفات:</b> ${eq.specs}</p>
+          <h3>سجل الصيانة</h3>
+          <table>
+            <thead><tr><th>التاريخ</th><th>النوع</th><th>الفني</th><th>التفاصيل</th></tr></thead>
+            <tbody>
+              ${(eq.logs || []).map(l => `<tr><td>${l.date}</td><td>${l.type}</td><td>${l.by}</td><td>${l.note}</td></tr>`).join("") || "<tr><td colspan='4'>لا توجد سجلات</td></tr>"}
+            </tbody>
+          </table>
+          <script>window.onload = () => window.print();<\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    };
+  </script>
+</body>
+</html>
