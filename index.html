@@ -1,488 +1,498 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>نظام إدارة صيانة وقطع غيار متعدد الفنادق | CMMS</title>
-<meta name="theme-color" content="#0f172a">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<style>
-  :root {
-    --bg-dark: #0b1120;
-    --bg-card: #131c31;
-    --bg-card-hover: #192540;
-    --bg-input: #0f172a;
-    --border-color: #24324d;
-    --text-main: #f1f5f9;
-    --text-muted: #94a3b8;
-    --primary: #0ea5e9;
-    --primary-hover: #0284c7;
-    --emerald: #10b981;
-    --emerald-bg: rgba(16, 185, 129, 0.14);
-    --amber: #f59e0b;
-    --amber-bg: rgba(245, 158, 11, 0.14);
-    --red: #ef4444;
-    --red-bg: rgba(239, 68, 68, 0.14);
-    --purple: #8b5cf6;
-  }
-
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    font-family: 'Cairo', 'Noto Nastaliq Urdu', system-ui, -apple-system, sans-serif;
-  }
-
-  body {
-    background-color: var(--bg-dark);
-    color: var(--text-main);
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    line-height: 1.6;
-  }
-
-  /* Direction & Alignment Adjustments for LTR (English) */
-  html[dir="ltr"] .brand-box > div:last-child,
-  html[dir="ltr"] #view-welcome .card > div:first-child > div:last-child,
-  html[dir="ltr"] #view-welcome > div > div[style*="text-align:right"],
-  html[dir="ltr"] .btn-block[style*="justify-content:space-between"] > div:first-child {
-    text-align: left !important;
-  }
-  html[dir="ltr"] .bell-dropdown {
-    left: auto;
-    right: 0;
-  }
-  html[dir="ltr"] .bell-badge {
-    left: auto;
-    right: -5px;
-  }
-  html[dir="ltr"] .toast {
-    right: auto;
-    left: 20px;
-  }
-  html[dir="ltr"] .a4-paper,
-  html[dir="ltr"] .a4-paper .a4-table th,
-  html[dir="ltr"] .a4-paper .a4-table td {
-    direction: ltr !important;
-    text-align: left !important;
-  }
-  html[dir="ltr"] .a4-paper .a4-table th[style*="text-align:center"],
-  html[dir="ltr"] .a4-paper .a4-table td[style*="text-align:center"] {
-    text-align: center !important;
-  }
-
-  /* Scrollbar */
-  ::-webkit-scrollbar { width: 7px; height: 7px; }
-  ::-webkit-scrollbar-track { background: var(--bg-dark); }
-  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-
-  /* Layout */
-  .container {
-    width: 100%;
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 16px;
-    flex: 1;
-  }
-
-  .card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 16px;
-    padding: 18px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-  }
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 10px 16px;
-    border-radius: 11px;
-    font-weight: 700;
-    font-size: 0.92rem;
-    cursor: pointer;
-    border: 1px solid transparent;
-    transition: all 0.18s ease;
-    text-decoration: none;
-    color: #fff;
-  }
-  .btn:active { transform: scale(0.98); }
-  .btn-primary { background: var(--primary); color: #fff; }
-  .btn-primary:hover { background: var(--primary-hover); }
-  .btn-emerald { background: var(--emerald); color: #fff; }
-  .btn-emerald:hover { background: #059669; }
-  .btn-amber { background: var(--amber); color: #0f172a; }
-  .btn-amber:hover { background: #d97706; }
-  .btn-red { background: var(--red); color: #fff; }
-  .btn-red:hover { background: #dc2626; }
-  .btn-purple { background: var(--purple); color: #fff; }
-  .btn-purple:hover { background: #7c3aed; }
-  .btn-outline {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: var(--border-color);
-    color: var(--text-main);
-  }
-  .btn-outline:hover { background: rgba(255, 255, 255, 0.09); border-color: #475569; }
-  .btn-sm { padding: 6px 11px; font-size: 0.82rem; border-radius: 8px; }
-  .btn-block { width: 100%; }
-
-  input, select, textarea {
-    width: 100%;
-    background: var(--bg-input);
-    border: 1px solid var(--border-color);
-    color: var(--text-main);
-    border-radius: 10px;
-    padding: 10px 12px;
-    font-size: 0.92rem;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  input:focus, select:focus, textarea:focus { border-color: var(--primary); }
-  label { display: block; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; }
-
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 11px;
-    border-radius: 999px;
-    font-size: 0.8rem;
-    font-weight: 800;
-  }
-  .badge-operational { background: var(--emerald-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
-  .badge-maintenance { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
-  .badge-broken { background: var(--red-bg); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
-
-  /* Language Switcher on Welcome Portal */
-  .lang-switcher {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    margin-bottom: 16px;
-    flex-wrap: wrap;
-  }
-  .lang-btn {
-    padding: 6px 14px;
-    border-radius: 999px;
-    font-size: 0.82rem;
-    font-weight: 800;
-    cursor: pointer;
-    border: 1px solid var(--border-color);
-    background: #0f172a;
-    color: var(--text-muted);
-    transition: 0.18s;
-  }
-  .lang-btn.active {
-    background: var(--primary);
-    color: #fff;
-    border-color: var(--primary);
-  }
-
-  /* Header Bar */
-  .topbar {
-    background: rgba(19, 28, 49, 0.95);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--border-color);
-    padding: 12px 18px;
-    position: sticky;
-    top: 0;
-    z-index: 40;
-  }
-  .topbar-inner {
-    max-width: 1180px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .brand-box {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .logo-avatar {
-    width: 42px;
-    height: 42px;
-    border-radius: 11px;
-    background: linear-gradient(135deg, #0ea5e9, #2563eb);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 900;
-    font-size: 0.9rem;
-    color: #fff;
-    overflow: hidden;
-    flex-shrink: 0;
-    border: 1px solid rgba(255,255,255,0.15);
-  }
-  .logo-avatar img { width: 100%; height: 100%; object-fit: cover; }
-
-  /* Notification Bell */
-  .bell-wrapper { position: relative; }
-  .bell-btn {
-    position: relative;
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    background: #1e293b;
-    border: 1px solid #334155;
-    color: #f8fafc;
-    font-size: 1.2rem;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: 0.2s;
-  }
-  .bell-btn:hover { background: #334155; }
-  .bell-badge {
-    position: absolute;
-    top: -5px;
-    left: -5px;
-    background: #ef4444;
-    color: #fff;
-    font-size: 0.72rem;
-    font-weight: 900;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 5px;
-    border-radius: 999px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid var(--bg-dark);
-  }
-  @keyframes bellShake {
-    0%, 100% { transform: rotate(0); }
-    20% { transform: rotate(14deg); }
-    40% { transform: rotate(-14deg); }
-    60% { transform: rotate(8deg); }
-    80% { transform: rotate(-8deg); }
-  }
-  .bell-ringing { animation: bellShake 1.4s ease-in-out infinite; }
-  .bell-dropdown {
-    position: absolute;
-    top: 50px;
-    left: 0;
-    width: 340px;
-    max-width: 90vw;
-    background: #162038;
-    border: 1px solid #334155;
-    border-radius: 16px;
-    box-shadow: 0 18px 40px rgba(0,0,0,0.55);
-    z-index: 60;
-    overflow: hidden;
-  }
-
-  /* Grid helpers */
-  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  @media (max-width: 768px) {
-    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
-  }
-
-  /* Tabs */
-  .tabs {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    border-bottom: 1px solid var(--border-color);
-    padding-bottom: 12px;
-    margin-bottom: 18px;
-  }
-  .tab-btn {
-    padding: 8px 15px;
-    border-radius: 10px;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid var(--border-color);
-    color: var(--text-muted);
-    font-weight: 700;
-    cursor: pointer;
-    font-size: 0.88rem;
-  }
-  .tab-btn.active {
-    background: var(--primary);
-    color: #fff;
-    border-color: var(--primary);
-  }
-
-  /* Modals */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(2, 6, 23, 0.82);
-    backdrop-filter: blur(5px);
-    z-index: 80;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 14px;
-    overflow-y: auto;
-  }
-  .modal-backdrop.open { display: flex; }
-  .modal-box {
-    background: var(--bg-card);
-    border: 1px solid #334155;
-    border-radius: 18px;
-    width: 100%;
-    max-width: 680px;
-    max-height: 92vh;
-    overflow-y: auto;
-    padding: 20px;
-    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
-  }
-
-  /* Spare Part Card */
-  .part-card {
-    background: #0f172a;
-    border: 1px solid var(--border-color);
-    border-radius: 14px;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .part-thumb {
-    width: 100%;
-    height: 115px;
-    border-radius: 10px;
-    background: #1e293b;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    font-size: 2.3rem;
-    border: 1px solid #29364f;
-  }
-  .part-thumb img { width: 100%; height: 100%; object-fit: cover; }
-
-  /* A4 Official White Print Sheet */
-  .a4-paper {
-    background: #ffffff !important;
-    color: #0f172a !important;
-    padding: 24px 28px;
-    border-radius: 10px;
-    border: 1px solid #cbd5e1;
-    width: 100%;
-    max-width: 820px;
-    margin: 0 auto;
-    direction: rtl;
-    text-align: right;
-  }
-  .a4-paper * { color: #0f172a; }
-  .a4-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 10px;
-    font-size: 0.86rem;
-  }
-  .a4-table th, .a4-table td {
-    border: 1px solid #cbd5e1;
-    padding: 7px 9px;
-    text-align: right;
-  }
-  .a4-table th {
-    background: #f1f5f9 !important;
-    font-weight: 800;
-  }
-
-  /* Footer */
-  .app-footer {
-    margin-top: 36px;
-    padding: 16px;
-    border-top: 1px solid var(--border-color);
-    background: rgba(11, 17, 32, 0.9);
-    text-align: center;
-    font-size: 0.84rem;
-    color: var(--text-muted);
-  }
-
-  /* Print Rules */
-  #printable-report-area { display: none; }
-  @media print {
-    body * { visibility: hidden !important; }
-    #printable-report-area, #printable-report-area * {
-      visibility: visible !important;
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>شركة الوتين للصيانة | نظام إدارة صيانة الفنادق الذكي</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- QR Code Generator Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- SheetJS (XLSX) for Structured Multi-Sheet Excel Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- Firebase Compat SDKs for Live Cloud Sync -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --bg-card: #111827;
+      --bg-card-hover: #172033;
+      --border-color: #24324d;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #0ea5e9;
+      --primary-hover: #0284c7;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 16px;
     }
-    #printable-report-area {
-      display: block !important;
-      position: absolute;
-      inset: 0;
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: radial-gradient(circle at top right, #111c33 0%, var(--bg-dark) 58%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.6;
+    }
+
+    .hidden { display: none !important; }
+    .container { max-width: 1180px; width: 100%; margin: 0 auto; padding: 18px; flex: 1; }
+
+    /* Cards & Buttons */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn {
+      font-family: 'Cairo', sans-serif;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      font-size: 0.92rem;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-emerald:hover { background: #059669; }
+    .btn-amber { background: var(--amber); color: #0f172a; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+    }
+    .btn-outline:hover { background: rgba(255, 255, 255, 0.09); }
+    .btn-sm { padding: 6px 12px; font-size: 0.82rem; border-radius: 9px; }
+    .btn-block { width: 100%; }
+
+    /* Form Controls */
+    input, select, textarea {
       width: 100%;
-      background: #ffffff !important;
-      padding: 0;
-      margin: 0;
+      font-family: 'Cairo', sans-serif;
+      background: #0b1220;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.2s;
     }
-    .a4-paper {
-      border: none !important;
-      box-shadow: none !important;
-      max-width: 100% !important;
-      padding: 12mm !important;
-    }
-  }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 5px; font-weight: 700; }
 
-  .hidden { display: none !important; }
-  .toast {
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    background: #10b981;
-    color: #fff;
-    padding: 12px 18px;
-    border-radius: 12px;
-    font-weight: 700;
-    z-index: 120;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-    transition: opacity 0.3s;
-  }
-</style>
+    /* Language Switcher */
+    .lang-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #0b1220;
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      padding: 4px;
+    }
+    .lang-btn {
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .lang-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+    .badge-operational { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-maintenance { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-broken { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+
+    /* Top Navigation Bar */
+    .topbar {
+      background: rgba(11, 18, 32, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand-cluster { display: flex; align-items: center; gap: 12px; }
+    .logo-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #1e293b;
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-weight: 900;
+      color: var(--primary);
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+    .logo-box img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Highlighted Company Brand Title */
+    .company-hero-title {
+      font-weight: 900;
+      font-size: 1.42rem;
+      line-height: 1.25;
+      background: linear-gradient(135deg, #ffffff 0%, #38bdf8 60%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.2px;
+    }
+    .topbar-company-hero {
+      font-weight: 900;
+      font-size: 1.28rem;
+      line-height: 1.2;
+      background: linear-gradient(135deg, #ffffff 0%, #38bdf8 65%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Notification Bell */
+    .bell-wrapper { position: relative; }
+    .bell-btn {
+      position: relative;
+      background: #1e293b;
+      border: 1px solid var(--border-color);
+      color: #fff;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.15rem;
+    }
+    .bell-badge {
+      position: absolute;
+      top: -6px;
+      left: -6px;
+      background: var(--red);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 900;
+      min-width: 21px;
+      height: 21px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+      border: 2px solid var(--bg-dark);
+    }
+    @keyframes ringBell {
+      0%, 100% { transform: rotate(0); }
+      20% { transform: rotate(14deg); }
+      40% { transform: rotate(-12deg); }
+      60% { transform: rotate(8deg); }
+      80% { transform: rotate(-6deg); }
+    }
+    .bell-ringing { animation: ringBell 1.6s ease-in-out infinite; border-color: rgba(239, 68, 68, 0.6); }
+
+    .bell-dropdown {
+      position: absolute;
+      top: 50px;
+      left: 0;
+      width: 340px;
+      max-width: 92vw;
+      background: #111827;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+      z-index: 100;
+      overflow: hidden;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-family: 'Cairo', sans-serif;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: rgba(14, 165, 233, 0.14);
+      border-color: rgba(14, 165, 233, 0.4);
+      color: #38bdf8;
+    }
+
+    /* Grid Helpers */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 860px) {
+      .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    /* Part Cards & Images */
+    .part-card {
+      background: #0d1424;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .part-thumb {
+      width: 100%;
+      height: 130px;
+      border-radius: 10px;
+      background: #172033;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      color: var(--text-muted);
+      font-size: 2rem;
+    }
+    .part-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Miniature Image Preview Box */
+    .mini-preview-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      background: #0b1220;
+      border: 1px dashed var(--border-color);
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+    .mini-preview-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      background: #172033;
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-size: 1.4rem;
+    }
+    .mini-preview-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #111827;
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Footer & Stealth Admin Link */
+    .app-footer {
+      border-top: 1px solid var(--border-color);
+      background: #080c14;
+      padding: 16px 20px;
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 32px;
+    }
+    .stealth-admin-trigger {
+      color: inherit;
+      text-decoration: none;
+      cursor: pointer;
+      font-weight: 700;
+      transition: color 0.2s;
+    }
+    .stealth-admin-trigger:hover { color: #cbd5e1; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #10b981;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 12px 25px rgba(0, 0, 0, 0.45);
+      z-index: 999;
+    }
+
+    /* ================= A4 WHITE PRINT SHEET ================= */
+    .a4-paper {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      padding: 26px;
+      border-radius: 8px;
+      font-family: 'Cairo', sans-serif;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+    .a4-paper * { color: #0f172a !important; }
+    .a4-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.86rem;
+    }
+    .a4-table th, .a4-table td {
+      border: 1px solid #cbd5e1 !important;
+      padding: 8px 10px;
+      text-align: right;
+    }
+    .a4-table th {
+      background: #f1f5f9 !important;
+      font-weight: 800;
+    }
+
+    #printable-report-area { display: none; }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #printable-report-area, #printable-report-area * { visibility: visible !important; }
+      #printable-report-area {
+        display: block !important;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #ffffff !important;
+        padding: 0;
+        margin: 0;
+      }
+      @page { size: A4; margin: 12mm; }
+    }
+  </style>
 </head>
 <body>
 
-  <!-- Top Bar (Shown inside active views) -->
+  <!-- TOP BAR (Visible inside Hotel / Machine / Admin Views) -->
   <header id="main-topbar" class="topbar hidden">
     <div class="topbar-inner">
-      <div class="brand-box">
-        <div id="topbar-hotel-logo" class="logo-avatar">فندق</div>
+      <div class="brand-cluster">
+        <div id="topbar-company-logo" class="logo-box" style="width:50px;height:50px;border-color:rgba(56,189,248,0.5);">شركة</div>
         <div>
-          <div id="topbar-hotel-name" style="font-weight:800;font-size:1rem;">اسم الفندق</div>
-          <div id="topbar-company-name" style="font-size:0.78rem;color:var(--text-muted);">الشركة المشغلة</div>
+          <div id="topbar-company-name" class="topbar-company-hero">شركة الوتين للصيانة</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:3px;">
+            <div id="topbar-hotel-logo" class="logo-box" style="width:24px;height:24px;border-radius:6px;font-size:0.65rem;">فندق</div>
+            <div id="topbar-hotel-name" style="font-weight: 800; font-size: 0.9rem; color: #cbd5e1;">اسم الفندق</div>
+          </div>
         </div>
       </div>
 
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span id="role-badge" class="badge badge-operational">الصلاحية</span>
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <!-- Language Switcher -->
+        <div class="lang-switcher" title="Language / اللغة / زبان">
+          <button type="button" class="lang-btn active" id="lang-btn-ar" onclick="setAppLanguage('ar')">عربي</button>
+          <button type="button" class="lang-btn" id="lang-btn-en" onclick="setAppLanguage('en')">English</button>
+          <button type="button" class="lang-btn" id="lang-btn-ur" onclick="setAppLanguage('ur')">اردو</button>
+        </div>
 
-        <!-- Hotel Summary Report Button (For Hotel Responsible & Admin) -->
+        <span id="role-badge" class="badge badge-operational">الدور الحالي</span>
+
+        <!-- Hotel Admin Self-Service Settings (Hotel Admin Only) -->
+        <button id="btn-hotel-mgmt-settings" class="btn btn-primary btn-sm hidden" onclick="openHotelMgmtModal()">
+          ⚙️ إعدادات الفندق وPIN
+        </button>
+
+        <!-- Summary Report Button (Engineer / Hotel Admin / Company Admin) -->
         <button id="btn-hotel-summary-report" class="btn btn-amber btn-sm hidden" onclick="openHotelSummaryReport()">
           📊 تقرير الحالة العامة للفندق
         </button>
 
-        <!-- Notification Bell (For Technician & Admin ONLY) -->
+        <!-- Notification Bell (Technician / Hotel Admin / Company Admin) -->
         <div id="notification-bell-box" class="bell-wrapper hidden">
-          <button id="bell-trigger-btn" class="bell-btn" onclick="toggleBellDropdown(event)" title="إشعارات الطلبات">
+          <button id="bell-trigger-btn" class="bell-btn" onclick="toggleBellDropdown(event)" title="تنبيهات طلبات الصيانة وقطع الغيار">
             🔔
             <span id="bell-count-badge" class="bell-badge hidden">0</span>
           </button>
           <div id="bell-dropdown-menu" class="bell-dropdown hidden">
-            <div style="padding:12px 14px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center;">
-              <strong id="bell-header-title" style="font-size:0.9rem;">🔔 طلبات الصيانة وقطع الغيار</strong>
-              <span id="bell-subtitle" style="font-size:0.76rem;color:var(--text-muted);">المعلقة</span>
+            <div style="padding: 12px 14px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+              <strong id="bell-header-title" style="font-size: 0.9rem;">🔔 طلبات الصيانة وقطع الغيار</strong>
+              <span id="bell-subtitle" style="font-size: 0.75rem; color: var(--text-muted);">المعلقة</span>
             </div>
-            <div id="bell-items-list" style="max-height:310px;overflow-y:auto;padding:8px;"></div>
+            <div id="bell-items-list" style="max-height: 310px; overflow-y: auto; padding: 8px;"></div>
           </div>
         </div>
 
@@ -491,165 +501,179 @@
     </div>
   </header>
 
-  <!-- Main App Container -->
+  <!-- MAIN CONTAINER -->
   <main class="container">
 
-    <!-- 1. CLEAN QR WELCOME PORTAL (NO ADMIN BUTTON HERE, NO PIN HINTS) -->
-    <section id="view-welcome" style="max-width:540px;margin:24px auto;">
-      <div class="card" style="text-align:center;padding:26px 20px;">
-        <!-- Language Switcher on Welcome Page (Arabic / English / Urdu) -->
-        <div class="lang-switcher" role="group" aria-label="Language switcher">
-          <button type="button" id="lang-btn-ar" class="lang-btn active" onclick="setAppLanguage('ar')">العربية</button>
-          <button type="button" id="lang-btn-en" class="lang-btn" onclick="setAppLanguage('en')">English</button>
-          <button type="button" id="lang-btn-ur" class="lang-btn" onclick="setAppLanguage('ur')">اردو</button>
-        </div>
-
-        <!-- Company & Hotel Identity -->
-        <div style="display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:14px;">
-          <div id="welcome-company-logo" class="logo-avatar" style="width:52px;height:52px;">شركة</div>
-          <div style="text-align:right;">
-            <div id="welcome-company-name" style="font-size:0.82rem;color:var(--primary);font-weight:800;">مؤسسة الأفق الهندسية</div>
-            <div id="welcome-hotel-name" style="font-size:1.15rem;font-weight:900;">فندق الصفوة المكي</div>
-            <div id="welcome-hotel-city" style="font-size:0.78rem;color:var(--text-muted);">مكة المكرمة</div>
-          </div>
-        </div>
-
-        <p id="welcome-custom-msg" style="font-size:0.88rem;color:var(--text-muted);margin-bottom:16px;">
-          مرحباً بك في نظام متابعة الصيانة الفنية وقطع غيار معدات المطابخ والمغاسل
-        </p>
-
-        <!-- Hotel & Asset Quick Selector (Simulating QR Scan or Asset Selection) -->
-        <div style="background:#0f172a;border:1px solid var(--border-color);border-radius:14px;padding:12px;margin-bottom:18px;text-align:right;">
-          <div class="grid-2" style="gap:10px;">
-            <div>
-              <label id="lbl-welcome-hotel" style="font-size:0.78rem;">الفندق الحالي:</label>
-              <select id="welcome-hotel-select" onchange="onWelcomeHotelChange()"></select>
-            </div>
-            <div>
-              <label id="lbl-welcome-asset" style="font-size:0.78rem;">المعدة الممسوحة (QR):</label>
-              <select id="welcome-asset-select" onchange="onWelcomeAssetChange()"></select>
-            </div>
-          </div>
-          <div id="welcome-asset-preview" style="margin-top:10px;padding-top:10px;border-top:1px dashed #24324d;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <span id="welcome-asset-code-label" style="font-weight:800;font-size:0.88rem;">الكود: RW-01</span>
-            <span id="welcome-asset-status-badge" class="badge badge-operational">● تعمل</span>
-          </div>
-        </div>
-
-        <!-- Option 1: Visitor / Kitchen Staff -->
-        <button id="btn-enter-visitor" onclick="enterAsVisitor()" class="btn btn-emerald btn-block" style="padding:15px;font-size:1.02rem;justify-content:space-between;margin-bottom:18px;border-radius:14px;">
-          <div style="text-align:right;">
-            <div id="visitor-btn-title" style="font-weight:900;">دخول الزائر / موظف المطبخ</div>
-            <div id="visitor-btn-sub" style="font-size:0.78rem;font-weight:600;opacity:0.92;">دخول فوري بدون رقم سري • عرض الحالة، إبلاغ عطل، وطباعة التقرير</div>
-          </div>
-          <span style="font-size:1.5rem;">👤</span>
+    <!-- ================= 1. WELCOME PORTAL (QR SCAN LANDING) ================= -->
+    <section id="view-welcome" style="max-width: 680px; margin: 14px auto;">
+      <!-- Top Bar: Direct PWA App Install Button & Language Switcher -->
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+        <button type="button" id="btn-install-pwa" class="btn btn-outline btn-sm" style="border-color: rgba(56,189,248,0.45); color: #38bdf8;" onclick="handleInstallAppClick()">
+          📲 تثبيت التطبيق على الهاتف / الكمبيوتر
         </button>
+        <div class="lang-switcher">
+          <button type="button" class="lang-btn active" id="lang-btn-welcome-ar" onclick="setAppLanguage('ar')">عربي</button>
+          <button type="button" class="lang-btn" id="lang-btn-welcome-en" onclick="setAppLanguage('en')">English</button>
+          <button type="button" class="lang-btn" id="lang-btn-welcome-ur" onclick="setAppLanguage('ur')">اردو</button>
+        </div>
+      </div>
 
-        <!-- Option 2: Technician & Hotel Responsible PIN Login (NO PIN HINTS DISPLAYED) -->
-        <div style="background:#0f172a;border:1px solid var(--border-color);border-radius:14px;padding:16px;text-align:right;">
-          <div id="staff-login-heading" style="font-weight:800;font-size:0.95rem;margin-bottom:10px;text-align:center;color:#e2e8f0;">
-            دخول الفني ومسؤول الفندق
+      <div class="card">
+        <!-- Dual Branding Header (Site Owner & Maintenance Company + Hotel Underneath) -->
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color); margin-bottom: 16px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div id="welcome-company-logo" class="logo-box" style="width:56px;height:56px;border-color:rgba(56,189,248,0.55);">شركة</div>
+            <div>
+              <div id="lbl-welcome-company" style="font-size: 0.78rem; color: #38bdf8; font-weight: 800;">مالك الموقع وشركة الصيانة</div>
+              <div id="welcome-company-name" class="company-hero-title">شركة الوتين للصيانة</div>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:5px;">
+                <div id="welcome-hotel-logo" class="logo-box" style="width:28px;height:28px;border-radius:7px;font-size:0.68rem;">فندق</div>
+                <div>
+                  <span id="welcome-hotel-name" style="font-weight: 800; font-size: 0.94rem; color: #e2e8f0;">فندق الصفوة</span>
+                  <span style="font-size: 0.78rem; color: var(--text-muted);"> • <span id="welcome-hotel-city">مكة المكرمة</span></span>
+                </div>
+              </div>
+            </div>
           </div>
+        </div>
 
-          <label id="lbl-select-role">اختر الصلاحية:</label>
-          <div class="grid-2" style="gap:8px;margin-bottom:12px;">
-            <button type="button" id="btn-select-tech" class="btn btn-primary" onclick="selectPinRole('technician')">
-              🔧 دخول الفني (PIN)
-            </button>
-            <button type="button" id="btn-select-resp" class="btn btn-outline" onclick="selectPinRole('responsible')">
-              🏨 مسؤول الفندق (PIN)
-            </button>
-          </div>
+        <!-- Custom Hotel Welcome Message -->
+        <div id="welcome-custom-msg" style="background: rgba(14, 165, 233, 0.08); border: 1px solid rgba(14, 165, 233, 0.25); border-radius: 12px; padding: 12px 14px; font-size: 0.9rem; margin-bottom: 16px;">
+          مرحباً بك في بوابة الصيانة الذكية لمعدات المطابخ والمغاسل — امسح الباركود لمتابعة حالة المعدة أو طلب الصيانة.
+        </div>
 
-          <label id="lbl-pin-input" for="pin-input-field">الرقم السري للفندق (4 أرقام):</label>
-          <div style="display:flex;gap:8px;">
-            <input type="password" id="pin-input-field" maxlength="6" inputmode="numeric" placeholder="••••" style="text-align:center;letter-spacing:6px;font-size:1.2rem;font-weight:900;" onkeydown="if(event.key==='Enter') verifyStaffPin()">
-            <button type="button" id="btn-pin-submit" class="btn btn-primary" style="min-width:95px;" onclick="verifyStaffPin()">دخول</button>
+        <!-- Hotel & Scanned Asset Selector -->
+        <div class="grid-2" style="margin-bottom: 16px;">
+          <div>
+            <label id="lbl-welcome-hotel">الفندق الحالي:</label>
+            <select id="welcome-hotel-select" onchange="onWelcomeHotelChange()"></select>
           </div>
-          <div id="pin-error-msg" style="color:#f87171;font-size:0.82rem;font-weight:700;margin-top:8px;display:none;">
+          <div>
+            <label id="lbl-welcome-asset">المعدة الممسوحة (QR):</label>
+            <select id="welcome-asset-select" onchange="onWelcomeAssetChange()"></select>
+          </div>
+        </div>
+
+        <!-- Scanned Asset Quick Preview -->
+        <div id="welcome-asset-preview" style="background: #0b1220; border: 1px solid var(--border-color); border-radius: 14px; padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div style="width: 60px; height: 60px; border-radius: 12px; background: #1e293b; display: flex; align-items: center; justify-content: center; font-size: 1.7rem; overflow: hidden;">
+              <img id="welcome-asset-img" src="" alt="" class="hidden" style="width:100%;height:100%;object-fit:cover;">
+              <span id="welcome-asset-emoji">⚙️</span>
+            </div>
+            <div>
+              <div id="welcome-asset-title" style="font-weight: 800; font-size: 1rem;">مربع أرز ستانلس</div>
+              <div id="welcome-asset-code-label" style="font-size: 0.8rem; color: var(--primary); font-weight: 700;">الكود: RW-01</div>
+              <div id="welcome-asset-meta-label" style="font-size: 0.78rem; color: var(--text-muted);">الموديل: - • القسم: -</div>
+            </div>
+          </div>
+          <span id="welcome-asset-status-badge" class="badge badge-operational">● تعمل</span>
+        </div>
+
+        <!-- Role 1: Visitor / Kitchen Staff (Direct Entry - No PIN) -->
+        <div style="margin-bottom: 18px;">
+          <button class="btn btn-emerald btn-block" style="padding: 14px; font-size: 1rem;" onclick="enterAsVisitor()">
+            <span id="visitor-btn-title">👤 دخول الزائر / موظف المطبخ</span>
+          </button>
+          <div id="visitor-btn-sub" style="text-align: center; font-size: 0.78rem; color: var(--text-muted); margin-top: 6px;">
+            دخول فوري بدون رقم سري • عرض حالة المعدة وإرسال طلب صيانة فقط
+          </div>
+        </div>
+
+        <!-- Role 2, 3 & 4: Technician, Engineer & Hotel Admin (Hotel PIN Required) -->
+        <div style="background: #0b1220; border: 1px solid var(--border-color); border-radius: 14px; padding: 16px;">
+          <div id="staff-login-heading" style="font-weight: 800; font-size: 0.95rem; margin-bottom: 12px;">🔐 دخول الفني، المهندس، وإدارة الفندق</div>
+          <div class="grid-2" style="align-items: end; gap: 12px;">
+            <div>
+              <label id="lbl-select-role">اختر الصلاحية:</label>
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
+                <button type="button" id="btn-select-tech" class="btn btn-primary btn-sm" onclick="selectPinRole('technician')">🔧 الفني</button>
+                <button type="button" id="btn-select-resp" class="btn btn-outline btn-sm" onclick="selectPinRole('responsible')">👷‍♂️ المهندس</button>
+                <button type="button" id="btn-select-mgmt" class="btn btn-outline btn-sm" onclick="selectPinRole('hotel_admin')">🏨 إدارة الفندق</button>
+              </div>
+            </div>
+            <div>
+              <label id="lbl-pin-input">الرقم السري للفندق (4 أرقام):</label>
+              <div style="display: flex; gap: 8px;">
+                <input type="password" id="pin-input-field" maxlength="8" placeholder="••••" style="text-align: center; letter-spacing: 4px; font-weight: 900;" onkeydown="if(event.key==='Enter') verifyStaffPin()">
+                <button id="btn-pin-submit" class="btn btn-primary" onclick="verifyStaffPin()">دخول</button>
+              </div>
+            </div>
+          </div>
+          <div id="pin-error-msg" style="color: #f87171; font-size: 0.82rem; font-weight: 700; margin-top: 8px; display: none;">
             الرقم السري غير صحيح لهذا الفندق.
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. MACHINE DETAIL WORKSPACE (Visitor / Technician / Hotel Responsible / Admin Asset View) -->
+    <!-- ================= 2. MACHINE WORKSPACE ================= -->
     <section id="view-machine" class="hidden">
-      <!-- Navigation Breadcrumb -->
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button id="btn-back-to-admin" class="btn btn-purple btn-sm hidden" onclick="showAdminDashboard()">
-            ⬅ العودة للوحة الإدارة المركزية
-          </button>
-          <select id="machine-switcher" style="width:auto;min-width:230px;font-weight:700;" onchange="switchCurrentAsset(this.value)"></select>
+      <!-- Navigation & Action Strip -->
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <button id="btn-back-to-admin" class="btn btn-primary btn-sm hidden" onclick="showAdminDashboard()">⬅ العودة للوحة إدارة الشركة</button>
+          <select id="machine-switcher" style="min-width: 240px;" onchange="switchCurrentAsset(this.value)"></select>
         </div>
 
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="btn-print-machine-report" class="btn btn-primary btn-sm" onclick="openMachineReportPreview()">
-            🖨️ طباعة التقرير
-          </button>
-          <button id="btn-show-qr-modal" class="btn btn-outline btn-sm hidden" onclick="openQrLabelModal()">
-            📱 ملصق الباركود (QR)
-          </button>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button id="btn-print-machine-report" class="btn btn-outline btn-sm" onclick="openMachineReportPreview()">🖨️ طباعة التقرير</button>
+          <button id="btn-show-qr-modal" class="btn btn-outline btn-sm hidden" onclick="openQrLabelModal()">📱 ملصق الباركود (QR)</button>
         </div>
       </div>
 
-      <!-- Machine Header Card -->
-      <div class="card" style="margin-bottom:16px;">
-        <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;">
-          <!-- Machine Image -->
-          <div style="width:140px;height:140px;border-radius:14px;background:#0f172a;border:1px solid var(--border-color);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;position:relative;">
-            <img id="machine-img" src="" alt="صورة المعدة" class="hidden" style="width:100%;height:100%;object-fit:cover;">
-            <span id="machine-emoji" style="font-size:3.2rem;">⚙️</span>
+      <!-- Machine Main Info Card -->
+      <div class="card" style="margin-bottom: 18px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+          <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+            <div style="width: 96px; height: 96px; border-radius: 16px; background: #1e293b; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 2.5rem;">
+              <img id="machine-img" src="" alt="" class="hidden" style="width:100%;height:100%;object-fit:cover;">
+              <span id="machine-emoji">⚙️</span>
+            </div>
+            <div>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px;">
+                <h1 id="machine-name" style="font-size: 1.35rem; font-weight: 900;">اسم المعدة</h1>
+                <span id="machine-status-badge" class="badge badge-operational">● تعمل</span>
+              </div>
+              <div style="font-size: 0.88rem; color: var(--text-muted); display: flex; gap: 14px; flex-wrap: wrap;">
+                <span><span id="lbl-m-code">كود المعدة:</span> <strong id="machine-code" style="color: var(--primary);">RW-01</strong></span>
+                <span><span id="lbl-m-model">الموديل:</span> <strong id="machine-model">-</strong></span>
+                <span><span id="lbl-m-dept">القسم:</span> <strong id="machine-dept">-</strong></span>
+                <span><span id="lbl-m-serial">الرقم التسلسلي (S/N):</span> <strong id="machine-serial">-</strong></span>
+                <span><span id="lbl-m-power">القدرة/الكهرباء:</span> <strong id="machine-power">-</strong></span>
+              </div>
+            </div>
           </div>
 
-          <!-- Machine Info -->
-          <div style="flex:1;min-width:240px;">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
-              <div>
-                <h2 id="machine-name" style="font-size:1.35rem;font-weight:900;">اسم المعدة</h2>
-                <div style="color:var(--text-muted);font-size:0.88rem;margin-top:2px;">
-                  <span id="lbl-m-code">كود المعدة:</span> <strong id="machine-code" style="color:#fff;">-</strong> |
-                  <span id="lbl-m-model">الموديل:</span> <strong id="machine-model" style="color:#fff;">-</strong> |
-                  <span id="lbl-m-dept">القسم:</span> <strong id="machine-dept" style="color:#fff;">-</strong>
-                </div>
-                <div style="color:var(--text-muted);font-size:0.84rem;margin-top:2px;">
-                  <span id="lbl-m-serial">الرقم التسلسلي (S/N):</span> <span id="machine-serial">-</span> |
-                  <span id="lbl-m-power">القدرة/الكهرباء:</span> <span id="machine-power">-</span>
-                </div>
-              </div>
-
-              <div id="machine-status-badge" class="badge badge-operational">● تعمل</div>
-            </div>
-
-            <!-- Status Controller (Technician & Admin ONLY) -->
-            <div id="machine-status-controls" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-color);display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span id="lbl-update-status" style="font-size:0.84rem;font-weight:700;color:var(--text-muted);">تحديث حالة المعدة:</span>
+          <!-- Status Control Buttons (Technician / Engineer / Hotel Admin / Company Admin) -->
+          <div id="machine-status-controls" class="hidden" style="background: #0b1220; border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 12px;">
+            <div id="lbl-update-status" style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700; margin-bottom: 6px;">تحديث حالة المعدة:</div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
               <button id="btn-status-op" class="btn btn-emerald btn-sm" onclick="updateMachineStatus('operational')">● تعمل</button>
               <button id="btn-status-maint" class="btn btn-amber btn-sm" onclick="updateMachineStatus('maintenance')">● تحت الصيانة / متابعة</button>
               <button id="btn-status-broken" class="btn btn-red btn-sm" onclick="updateMachineStatus('broken')">● لا تعمل / متوقفة</button>
             </div>
-
-            <!-- Admin Quick Machine Edit Button -->
-            <div id="admin-machine-edit-bar" class="hidden" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-outline btn-sm" onclick="openEditMachineModal()">✏️ تعديل بيانات وصورة المعدة</button>
-              <button class="btn btn-outline btn-sm" onclick="cloneCurrentMachine()">🧬 استنساخ كنموذج جديد (باركود جديد)</button>
-            </div>
           </div>
+        </div>
+
+        <!-- Admin Quick Edit Bar (Company Admin Only) -->
+        <div id="admin-machine-edit-bar" class="hidden" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn btn-outline btn-sm" onclick="openEditMachineModal()">✏️ تعديل بيانات وصورة المعدة (الباركود ثابت)</button>
+          <button class="btn btn-outline btn-sm" onclick="cloneCurrentMachine()">📋 استنساخ المعدة (باركود جديد)</button>
         </div>
       </div>
 
       <!-- Machine Workspace Tabs -->
       <div class="tabs">
         <button class="tab-btn active" id="mtab-btn-parts" onclick="switchMachineTab('parts')">🔩 قطع الغيار والمكونات</button>
-        <button class="tab-btn" id="mtab-btn-requests" onclick="switchMachineTab('requests')">📩 طلبات الصيانة والقطع (<span id="tab-req-count">0</span>)</button>
+        <button class="tab-btn" id="mtab-btn-requests" onclick="switchMachineTab('requests')">📩 طلبات الصيانة والقطع <span id="tab-req-count" style="background:#ef4444;color:#fff;padding:1px 7px;border-radius:999px;font-size:0.75rem;">0</span></button>
         <button class="tab-btn" id="mtab-btn-logs" onclick="switchMachineTab('logs')">🛠️ سجل الصيانة والتعليقات</button>
       </div>
 
-      <!-- Tab 1: Spare Parts -->
+      <!-- Tab 1: Spare Parts (Hidden for Visitor) -->
       <div id="mtab-parts">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-          <h3 id="heading-approved-parts" style="font-size:1.05rem;font-weight:800;">قطع الغيار المعتمدة للمعدة</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+          <h3 id="heading-approved-parts" style="font-size: 1.05rem; font-weight: 800;">قطع الغيار المعتمدة للمعدة</h3>
           <button id="btn-add-part" class="btn btn-primary btn-sm hidden" onclick="openPartModal()">➕ إضافة قطعة غيار جديدة</button>
         </div>
         <div id="parts-grid" class="grid-3"></div>
@@ -657,162 +681,185 @@
 
       <!-- Tab 2: Maintenance & Spare Part Requests -->
       <div id="mtab-requests" class="hidden">
-        <div class="grid-2" style="margin-bottom:16px;">
-          <!-- Submit Maintenance Request (All Roles) -->
-          <div class="card" style="background:#0f172a;">
-            <h4 id="heading-maint-req" style="font-size:0.98rem;font-weight:800;margin-bottom:10px;color:#38bdf8;">🚨 إرسال بلاغ عطل / طلب صيانة</h4>
-            <div style="margin-bottom:10px;">
+        <div class="grid-2" style="margin-bottom: 18px;">
+          <!-- Report Fault / Maintenance Request (Available to ALL roles including Visitor) -->
+          <div class="card" style="background: #0d1424;">
+            <h3 id="heading-maint-req" style="font-size: 1rem; font-weight: 800; margin-bottom: 10px; color: #fbbf24;">🚨 إرسال بلاغ عطل / طلب صيانة</h3>
+            <div style="margin-bottom: 10px;">
               <label id="lbl-req-sender">اسم المُبلّغ / القسم:</label>
               <input type="text" id="req-maint-sender" placeholder="مثال: شيف أحمد - المطبخ الساخن">
             </div>
-            <div style="margin-bottom:10px;">
+            <div style="margin-bottom: 10px;">
               <label id="lbl-req-desc">وصف العطل أو الملاحظة:</label>
               <textarea id="req-maint-desc" rows="2" placeholder="اكتب تفاصيل المشكلة بوضوح..."></textarea>
             </div>
             <button id="btn-submit-maint-req" class="btn btn-amber btn-block" onclick="submitMaintenanceRequest()">إرسال طلب الصيانة</button>
           </div>
 
-          <!-- Submit Custom Spare Part Request (Technician / Responsible / Admin) -->
-          <div id="custom-part-req-box" class="card" style="background:#0f172a;">
-            <h4 id="heading-custom-part-req" style="font-size:0.98rem;font-weight:800;margin-bottom:10px;color:#34d399;">📦 طلب قطعة غيار غير مدرجة</h4>
-            <div style="margin-bottom:10px;">
+          <!-- Request Custom Spare Part (Hidden for Visitor) -->
+          <div id="custom-part-req-box" class="card" style="background: #0d1424;">
+            <h3 id="heading-custom-part-req" style="font-size: 1rem; font-weight: 800; margin-bottom: 10px; color: #38bdf8;">📦 طلب قطعة غيار غير مدرجة</h3>
+            <div style="margin-bottom: 10px;">
               <label id="lbl-req-part-name">اسم القطعة ومواصفاتها:</label>
               <input type="text" id="req-part-name" placeholder="مثال: سخان بويلر 6 كيلو وات 380 فولت">
             </div>
-            <div style="margin-bottom:10px;">
+            <div style="margin-bottom: 10px;">
               <label id="lbl-req-part-note">الكمية وملاحظات الفني:</label>
               <input type="text" id="req-part-note" placeholder="الكمية: 1 - عاجل">
             </div>
-            <button id="btn-submit-part-req" class="btn btn-emerald btn-block" onclick="submitCustomPartRequest()">إرسال طلب قطعة الغيار</button>
+            <button id="btn-submit-part-req" class="btn btn-primary btn-block" onclick="submitCustomPartRequest()">إرسال طلب قطعة الغيار</button>
           </div>
         </div>
 
-        <h4 id="heading-asset-req-log" style="font-size:0.98rem;font-weight:800;margin-bottom:10px;">سجل الطلبات على هذه المعدة</h4>
-        <div id="machine-requests-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+        <h3 id="heading-asset-req-log" style="font-size: 1.02rem; font-weight: 800; margin-bottom: 10px;">سجل الطلبات على هذه المعدة</h3>
+        <div id="machine-requests-list" style="display: flex; flex-direction: column; gap: 10px;"></div>
       </div>
 
-      <!-- Tab 3: Maintenance Logs & Comments -->
+      <!-- Tab 3: Maintenance Logs & Comments (Hidden for Visitor) -->
       <div id="mtab-logs" class="hidden">
-        <!-- Add Maintenance Log (Technician & Admin ONLY) -->
-        <div id="add-log-box" class="card hidden" style="background:#0f172a;margin-bottom:14px;">
-          <h4 id="heading-add-log" style="font-size:0.96rem;font-weight:800;margin-bottom:10px;color:#34d399;">✍️ تسجيل عمل صيانة منجز</h4>
-          <div class="grid-2" style="margin-bottom:10px;">
-            <div>
-              <label id="lbl-log-tech">اسم الفني المنفذ:</label>
-              <input type="text" id="log-tech-name" placeholder="اسم الفني">
+        <div class="grid-2" style="margin-bottom: 18px;">
+          <!-- Add Maintenance Log -->
+          <div id="add-log-box" class="card" style="background: #0d1424;">
+            <h3 id="heading-add-log" style="font-size: 1rem; font-weight: 800; margin-bottom: 10px; color: #34d399;">✍️ تسجيل عمل صيانة منجز</h3>
+            <div class="grid-2" style="gap: 8px; margin-bottom: 10px;">
+              <div>
+                <label id="lbl-log-tech">اسم الفني المنفذ:</label>
+                <input type="text" id="log-tech-name" placeholder="م. محمد">
+              </div>
+              <div>
+                <label id="lbl-log-type">نوع الصيانة:</label>
+                <select id="log-type">
+                  <option value="صيانة وقائية دورية">صيانة وقائية دورية</option>
+                  <option value="إصلاح عطل طارئ">إصلاح عطل طارئ</option>
+                  <option value="استبدال قطعة غيار">استبدال قطعة غيار</option>
+                  <option value="فحص ومعايرة">فحص ومعايرة</option>
+                </select>
+              </div>
             </div>
-            <div>
-              <label id="lbl-log-type">نوع الصيانة:</label>
-              <select id="log-type">
-                <option value="صيانة إصلاحية">صيانة إصلاحية</option>
-                <option value="صيانة وقائية دورية">صيانة وقائية دورية</option>
-                <option value="تبديل قطعة غيار">تبديل قطعة غيار</option>
-                <option value="فحص ومعايرة">فحص ومعايرة</option>
-              </select>
+            <div style="margin-bottom: 10px;">
+              <label id="lbl-log-details">تفاصيل الإصلاح وقطع الغيار المستخدمة:</label>
+              <textarea id="log-details" rows="2" placeholder="تم فحص الدائرة الكهربائية وتغيير الثرموستات..."></textarea>
             </div>
+            <button id="btn-save-log" class="btn btn-emerald btn-block" onclick="addMaintenanceLog()">حفظ في سجل الصيانة</button>
           </div>
-          <div style="margin-bottom:10px;">
-            <label id="lbl-log-details">تفاصيل الإصلاح وقطع الغيار المستخدمة:</label>
-            <textarea id="log-details" rows="2" placeholder="تم فحص الدائرة الكهربائية وتغيير القطعة التالفة واختبار التشغيل..."></textarea>
-          </div>
-          <button id="btn-save-log" class="btn btn-emerald" onclick="addMaintenanceLog()">حفظ في سجل الصيانة</button>
-        </div>
 
-        <!-- Add Comment (All Roles) -->
-        <div class="card" style="background:#0f172a;margin-bottom:14px;">
-          <h4 id="heading-add-comment" style="font-size:0.94rem;font-weight:800;margin-bottom:8px;">💬 إضافة ملاحظة أو تعليق متابعة</h4>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input type="text" id="comment-author" placeholder="الاسم" style="max-width:190px;">
-            <input type="text" id="comment-text" placeholder="اكتب ملاحظتك هنا..." style="flex:1;min-width:200px;">
-            <button id="btn-add-comment" class="btn btn-primary" onclick="addMachineComment()">إضافة</button>
+          <!-- Add Comment -->
+          <div id="add-comment-box" class="card" style="background: #0d1424;">
+            <h3 id="heading-add-comment" style="font-size: 1rem; font-weight: 800; margin-bottom: 10px;">💬 إضافة ملاحظة أو تعليق متابعة</h3>
+            <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+              <input type="text" id="comment-author" placeholder="الاسم" style="max-width: 140px;">
+              <input type="text" id="comment-text" placeholder="اكتب ملاحظتك هنا...">
+              <button id="btn-add-comment" class="btn btn-primary" onclick="addMachineComment()">إضافة</button>
+            </div>
           </div>
         </div>
 
         <div class="grid-2">
           <div>
-            <h4 id="heading-maint-logs" style="font-size:0.95rem;font-weight:800;margin-bottom:8px;">📋 سجل الصيانة الفني</h4>
-            <div id="machine-logs-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <h4 id="heading-maint-logs" style="font-size: 0.98rem; font-weight: 800; margin-bottom: 8px;">📋 سجل الصيانة الفني</h4>
+            <div id="machine-logs-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
           </div>
           <div>
-            <h4 id="heading-comments-list" style="font-size:0.95rem;font-weight:800;margin-bottom:8px;">💬 التعليقات والملاحظات</h4>
-            <div id="machine-comments-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <h4 id="heading-comments-list" style="font-size: 0.98rem; font-weight: 800; margin-bottom: 8px;">💬 التعليقات والملاحظات</h4>
+            <div id="machine-comments-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 3. CENTRAL MANAGEMENT DASHBOARD (ADMIN ONLY) -->
+    <!-- ================= 3. COMPANY ADMIN CENTRAL DASHBOARD ================= -->
     <section id="view-admin" class="hidden">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
         <div>
-          <h2 style="font-size:1.35rem;font-weight:900;">👑 لوحة الإدارة المركزية</h2>
-          <p style="font-size:0.85rem;color:var(--text-muted);">التحكم الشامل في الفنادق، المعدات، الهوية البصرية، الأرقام السرية، والربط السحابي</p>
+          <h1 style="font-size: 1.4rem; font-weight: 900;">👑 لوحة إدارة الشركة المركزية</h1>
+          <div style="font-size: 0.84rem; color: var(--text-muted);">التحكم الكامل في الفنادق، المعدات، قطع الغيار، التخصيص، والأمان</div>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-emerald btn-sm" onclick="openAddHotelModal()">➕ إضافة فندق جديد</button>
-          <button class="btn btn-primary btn-sm" onclick="openAddMachineModal()">➕ إضافة معدة جديدة</button>
-          <button class="btn btn-outline btn-sm" onclick="seed10Hotels100Assets()">⚡ توليد 10 فنادق و100 معدة للاختبار</button>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn btn-outline btn-sm" onclick="seed10Hotels100Assets()">⚡ توليد 10 فنادق و100 معدة (اختبار)</button>
+          <button class="btn btn-primary btn-sm" onclick="openAddHotelModal()">🏨 + إضافة فندق</button>
+          <button class="btn btn-emerald btn-sm" onclick="openAddMachineModal()">⚙️ + إضافة معدة</button>
         </div>
       </div>
 
-      <!-- KPI Summary -->
-      <div class="grid-4" style="margin-bottom:18px;">
-        <div class="card" style="padding:14px;">
-          <div style="font-size:0.8rem;color:var(--text-muted);">إجمالي الفنادق</div>
-          <div id="kpi-hotels" style="font-size:1.6rem;font-weight:900;color:#38bdf8;">0</div>
+      <!-- KPI Cards -->
+      <div class="grid-4" style="margin-bottom: 18px;">
+        <div class="card" style="padding: 14px;">
+          <div style="font-size: 0.8rem; color: var(--text-muted);">إجمالي الفنادق</div>
+          <div id="kpi-hotels" style="font-size: 1.6rem; font-weight: 900; color: var(--primary);">0</div>
         </div>
-        <div class="card" style="padding:14px;">
-          <div style="font-size:0.8rem;color:var(--text-muted);">إجمالي المعدات</div>
-          <div id="kpi-assets" style="font-size:1.6rem;font-weight:900;color:#34d399;">0</div>
+        <div class="card" style="padding: 14px;">
+          <div style="font-size: 0.8rem; color: var(--text-muted);">إجمالي المعدات</div>
+          <div id="kpi-assets" style="font-size: 1.6rem; font-weight: 900; color: var(--emerald);">0</div>
         </div>
-        <div class="card" style="padding:14px;">
-          <div style="font-size:0.8rem;color:var(--text-muted);">تحتاج صيانة / متوقفة</div>
-          <div id="kpi-issues" style="font-size:1.6rem;font-weight:900;color:#fbbf24;">0</div>
+        <div class="card" style="padding: 14px;">
+          <div style="font-size: 0.8rem; color: var(--text-muted);">معدات تحتاج صيانة / متوقفة</div>
+          <div id="kpi-issues" style="font-size: 1.6rem; font-weight: 900; color: var(--amber);">0</div>
         </div>
-        <div class="card" style="padding:14px;">
-          <div style="font-size:0.8rem;color:var(--text-muted);">الطلبات المعلقة</div>
-          <div id="kpi-pending" style="font-size:1.6rem;font-weight:900;color:#f87171;">0</div>
+        <div class="card" style="padding: 14px;">
+          <div style="font-size: 0.8rem; color: var(--text-muted);">طلبات معلقة</div>
+          <div id="kpi-pending" style="font-size: 1.6rem; font-weight: 900; color: var(--red);">0</div>
         </div>
       </div>
 
       <!-- Admin Sub-Tabs -->
       <div class="tabs">
-        <button class="tab-btn active" id="atab-btn-hotels" onclick="switchAdminTab('hotels')">🏨 الفنادق والمعدات والباركود</button>
-        <button class="tab-btn" id="atab-btn-branding" onclick="switchAdminTab('branding')">🎨 تخصيص الترحيب والطباعة لكل فندق</button>
-        <button class="tab-btn" id="atab-btn-security" onclick="switchAdminTab('security')">🔐 الأرقام السرية وحساب الإدارة</button>
+        <button class="tab-btn active" id="atab-btn-hotels" onclick="switchAdminTab('hotels')">🏨 الفنادق والمعدات والأرشفة السنوية</button>
+        <button class="tab-btn" id="atab-btn-branding" onclick="switchAdminTab('branding')">🎨 الهوية البصرية والترحيب والهامش</button>
+        <button class="tab-btn" id="atab-btn-security" onclick="switchAdminTab('security')">🔐 الأمان وكلمات المرور</button>
         <button class="tab-btn" id="atab-btn-cloud" onclick="switchAdminTab('cloud')">☁️ الربط السحابي ورابط الإدارة</button>
       </div>
 
-      <!-- Admin Tab 1: Hotels & Assets -->
+      <!-- Admin Tab 1: Hotels & Assets + Annual Excel Archive -->
       <div id="atab-hotels">
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
           <label style="margin:0;">تصفية حسب الفندق:</label>
-          <select id="admin-hotel-filter" style="max-width:280px;" onchange="renderAdminHotelsAndAssets()"></select>
-          <input type="text" id="admin-asset-search" placeholder="بحث باسم المعدة أو الكود..." style="max-width:260px;" oninput="renderAdminHotelsAndAssets()">
+          <select id="admin-hotel-filter" style="max-width:260px;" onchange="renderAdminHotelsAndAssets()"></select>
+          <input type="text" id="admin-asset-search" placeholder="بحث باسم المعدة أو الكود..." style="max-width:240px;" oninput="renderAdminHotelsAndAssets()">
+          <label style="margin:0;">سنة الأرشفة:</label>
+          <input type="number" id="admin-archive-year" value="2026" min="2020" max="2099" style="max-width:110px;">
         </div>
         <div id="admin-hotels-container" style="display:flex;flex-direction:column;gap:16px;"></div>
       </div>
 
-      <!-- Admin Tab 2: Per-Hotel Welcome & Print Report Customization -->
+      <!-- Admin Tab 2: Per-Hotel Welcome & Print Report Customization + Footer Entity -->
       <div id="atab-branding" class="hidden">
-        <div class="card" style="max-width:740px;">
-          <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:12px;">تخصيص الهوية البصرية والترحيب وترويسة التقرير لكل فندق</h3>
-          <div style="margin-bottom:12px;">
-            <label>اختر الفندق المراد تخصيصه:</label>
-            <select id="brand-hotel-select" onchange="loadHotelBrandingForm()"></select>
-          </div>
-          <div class="grid-2" style="margin-bottom:12px;">
-            <div>
-              <label>اسم الشركة المشغلة / الصيانة:</label>
-              <input type="text" id="brand-company-name">
-            </div>
-            <div>
-              <label>شعار الشركة (رابط أو رفع صورة):</label>
-              <div style="display:flex;gap:6px;">
-                <input type="text" id="brand-company-logo" placeholder="رابط الصورة أو ارفع ملف">
-                <input type="file" accept="image/*" style="width:110px;padding:6px;" onchange="handleImageFileUpload(this, 'brand-company-logo')">
+        <div class="card" style="max-width:760px;">
+          <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:12px;">تخصيص هوية مالك الموقع وشركة الصيانة والفنادق والهامش</h3>
+
+          <!-- Global / Per-Hotel Company Owner Branding -->
+          <div style="background:#0f172a;border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:14px;margin-bottom:14px;">
+            <div style="font-size:0.92rem;font-weight:900;color:#38bdf8;margin-bottom:10px;">🏢 هوية مالك الموقع وشركة الصيانة</div>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div>
+                <label>اسم مالك الموقع وشركة الصيانة (يظهر بالخط الكبير):</label>
+                <input type="text" id="brand-company-name" placeholder="شركة الوتين للصيانة" oninput="syncFooterAfterFromCompany()">
+              </div>
+              <div>
+                <label>شعار الشركة (رابط أو رفع صورة حتى 150KB):</label>
+                <div style="display:flex;gap:6px;">
+                  <input type="text" id="brand-company-logo" placeholder="رابط الصورة أو ارفع ملف" oninput="renderMiniPreview('brand-company-logo', 'prev-company-logo', '🏢')">
+                  <input type="file" accept="image/*" style="width:110px;padding:6px;" onchange="handleImageFileUpload(this, 'brand-company-logo', 'prev-company-logo', '🏢')">
+                </div>
+                <div class="mini-preview-box">
+                  <div id="prev-company-logo" class="mini-preview-thumb">🏢</div>
+                  <span style="font-size:0.75rem;color:var(--text-muted);">معاينة شعار الشركة (≤150KB)</span>
+                </div>
               </div>
             </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;">
+              <label style="display:inline-flex;align-items:center;gap:8px;margin:0;cursor:pointer;color:#e2e8f0;">
+                <input type="checkbox" id="brand-apply-all-hotels" checked style="width:18px;height:18px;">
+                <span>تطبيق اسم وشعار مالك الموقع وشركة الصيانة على جميع الفنادق</span>
+              </label>
+              <div style="font-size:0.76rem;color:var(--text-muted);">
+                الهامش: جميع الحقوق محفوظة ل<span style="color:#38bdf8;font-weight:700;">إدارة شركة</span> <strong id="footer-after-preview">الوتين للصيانة</strong>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label>اختر الفندق المراد تخصيص بياناته الفرعية:</label>
+            <select id="brand-hotel-select" onchange="loadHotelBrandingForm()"></select>
           </div>
           <div class="grid-2" style="margin-bottom:12px;">
             <div>
@@ -826,10 +873,14 @@
           </div>
           <div class="grid-2" style="margin-bottom:12px;">
             <div>
-              <label>شعار الفندق (رابط أو رفع صورة):</label>
+              <label>شعار الفندق (رابط أو رفع صورة حتى 150KB):</label>
               <div style="display:flex;gap:6px;">
-                <input type="text" id="brand-hotel-logo" placeholder="رابط الصورة أو ارفع ملف">
-                <input type="file" accept="image/*" style="width:110px;padding:6px;" onchange="handleImageFileUpload(this, 'brand-hotel-logo')">
+                <input type="text" id="brand-hotel-logo" placeholder="رابط الصورة أو ارفع ملف" oninput="renderMiniPreview('brand-hotel-logo', 'prev-hotel-logo', '🏨')">
+                <input type="file" accept="image/*" style="width:110px;padding:6px;" onchange="handleImageFileUpload(this, 'brand-hotel-logo', 'prev-hotel-logo', '🏨')">
+              </div>
+              <div class="mini-preview-box">
+                <div id="prev-hotel-logo" class="mini-preview-thumb">🏨</div>
+                <span style="font-size:0.75rem;color:var(--text-muted);">معاينة شعار الفندق (≤150KB)</span>
               </div>
             </div>
             <div>
@@ -841,42 +892,44 @@
             <label>الرسالة الترحيبية في صفحة مسح الباركود (QR):</label>
             <textarea id="brand-welcome-msg" rows="2"></textarea>
           </div>
-          <button class="btn btn-emerald" onclick="saveHotelBranding()">💾 حفظ إعدادات الهوية والطباعة للفندق</button>
+          <button class="btn btn-emerald" onclick="saveHotelBranding()">💾 حفظ إعدادات الهوية والطباعة والهامش</button>
         </div>
       </div>
 
       <!-- Admin Tab 3: Security (PINs & Admin Credentials) -->
       <div id="atab-security" class="hidden">
         <div class="grid-2">
-          <!-- Admin Credentials -->
           <div class="card">
-            <h3 style="font-size:1.02rem;font-weight:800;margin-bottom:12px;">🔑 بيانات دخول الإدارة المركزية</h3>
+            <h3 style="font-size:1.02rem;font-weight:800;margin-bottom:12px;">🔑 بيانات دخول إدارة الشركة</h3>
             <div style="margin-bottom:10px;">
               <label>اسم المستخدم / البريد الإلكتروني للإدارة:</label>
               <input type="email" id="sec-admin-email">
             </div>
             <div style="margin-bottom:12px;">
               <label>كلمة المرور الجديدة:</label>
-              <input type="text" id="sec-admin-pass">
+              <input type="text" id="sec-admin-pass" placeholder="اتركه فارغاً للإبقاء على الحالية">
             </div>
             <button class="btn btn-primary" onclick="saveAdminCredentials()">تحديث بيانات دخول الإدارة</button>
           </div>
 
-          <!-- Per-Hotel Staff PINs -->
           <div class="card">
-            <h3 style="font-size:1.02rem;font-weight:800;margin-bottom:12px;">🔢 الأرقام السرية للفني ومسؤول الفندق</h3>
+            <h3 style="font-size:1.02rem;font-weight:800;margin-bottom:12px;">🔢 الأرقام السرية للفني، المهندس، وإدارة الفندق</h3>
             <div style="margin-bottom:10px;">
               <label>اختر الفندق:</label>
               <select id="sec-hotel-select" onchange="loadHotelPinsForm()"></select>
             </div>
-            <div class="grid-2" style="margin-bottom:12px;">
+            <div class="grid-3" style="gap:8px;margin-bottom:12px;">
               <div>
-                <label>PIN الفني (4 أرقام):</label>
-                <input type="text" id="sec-tech-pin" maxlength="6">
+                <label>PIN الفني:</label>
+                <input type="text" id="sec-tech-pin" maxlength="8">
               </div>
               <div>
-                <label>PIN مسؤول الفندق (4 أرقام):</label>
-                <input type="text" id="sec-resp-pin" maxlength="6">
+                <label>PIN المهندس:</label>
+                <input type="text" id="sec-resp-pin" maxlength="8">
+              </div>
+              <div>
+                <label>PIN إدارة الفندق:</label>
+                <input type="text" id="sec-mgmt-pin" maxlength="8">
               </div>
             </div>
             <button class="btn btn-emerald" onclick="saveHotelPins()">حفظ الأرقام السرية للفندق</button>
@@ -919,23 +972,63 @@
 
   </main>
 
-  <!-- FOOTER (ONLY PLACE FOR ADMIN LOGIN BUTTON ON PUBLIC VIEW) -->
+  <!-- FOOTER (Stealth Company Admin Trigger on "إدارة شركة") -->
   <footer class="app-footer">
-    <div style="max-width:1180px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-      <span id="footer-system-title">نظام إدارة صيانة وقطع غيار معدات المطابخ والمغاسل متعدد الفنادق (CMMS)</span>
-      <button id="footer-admin-login-btn" class="btn btn-outline btn-sm" onclick="openAdminLoginModal()">
-        🔐 دخول الإدارة
-      </button>
+    <div style="max-width:1180px;margin:0 auto;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;">
+      <span id="footer-rights-prefix">جميع الحقوق محفوظة ل</span><a href="javascript:void(0)" id="footer-company-admin-link" class="stealth-admin-trigger" onclick="openAdminLoginModal()">إدارة شركة</a> <span id="footer-company-after-text">الوتين للصيانة</span>
     </div>
   </footer>
 
   <!-- ================= MODALS ================= -->
 
+  <!-- Modal: Hotel Admin Self-Service Settings (Single Hotel Only) -->
+  <div id="modal-hotel-mgmt" class="modal-backdrop">
+    <div class="modal-box" style="max-width:540px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="font-size:1.08rem;font-weight:900;">🏨 إعدادات إدارة الفندق (فندق واحد)</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-hotel-mgmt')">✕</button>
+      </div>
+      <div id="hmgmt-hotel-banner" style="font-size:0.85rem;color:var(--primary);font-weight:800;margin-bottom:12px;"></div>
+
+      <div style="background:#0f172a;border:1px solid var(--border-color);border-radius:12px;padding:12px;margin-bottom:14px;">
+        <label>شعار الفندق فقط (حتى 150KB):</label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="hmgmt-hotel-logo" placeholder="رابط اللوجو أو ارفع صورة" oninput="renderMiniPreview('hmgmt-hotel-logo', 'prev-hmgmt-logo', '🏨')">
+          <input type="file" accept="image/*" style="width:115px;padding:6px;" onchange="handleImageFileUpload(this, 'hmgmt-hotel-logo', 'prev-hmgmt-logo', '🏨')">
+        </div>
+        <div class="mini-preview-box">
+          <div id="prev-hmgmt-logo" class="mini-preview-thumb">🏨</div>
+          <span style="font-size:0.75rem;color:var(--text-muted);">معاينة شعار الفندق (≤150KB)</span>
+        </div>
+      </div>
+
+      <div style="background:#0f172a;border:1px solid var(--border-color);border-radius:12px;padding:12px;margin-bottom:14px;">
+        <div style="font-size:0.88rem;font-weight:800;margin-bottom:8px;color:#38bdf8;">🔐 عرض وتغيير أرقام PIN الخاصة بهذا الفندق</div>
+        <div class="grid-3" style="gap:8px;">
+          <div>
+            <label>PIN الفني:</label>
+            <input type="text" id="hmgmt-tech-pin" maxlength="8">
+          </div>
+          <div>
+            <label>PIN المهندس:</label>
+            <input type="text" id="hmgmt-resp-pin" maxlength="8">
+          </div>
+          <div>
+            <label>PIN إدارة الفندق:</label>
+            <input type="text" id="hmgmt-self-pin" maxlength="8">
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-emerald btn-block" onclick="saveHotelMgmtSettings()">💾 حفظ إعدادات وأرقام الفندق</button>
+    </div>
+  </div>
+
   <!-- Modal: Admin Login -->
   <div id="modal-admin-login" class="modal-backdrop">
     <div class="modal-box" style="max-width:430px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <h3 style="font-size:1.1rem;font-weight:900;">🔐 تسجيل دخول الإدارة المركزية</h3>
+        <h3 style="font-size:1.1rem;font-weight:900;">🔐 تسجيل دخول إدارة الشركة</h3>
         <button class="btn btn-outline btn-sm" onclick="closeModal('modal-admin-login')">✕</button>
       </div>
       <div style="margin-bottom:12px;">
@@ -970,7 +1063,7 @@
     </div>
   </div>
 
-  <!-- Modal: Add / Edit Spare Part (With Image Upload/Change) -->
+  <!-- Modal: Add / Edit Spare Part -->
   <div id="modal-part" class="modal-backdrop">
     <div class="modal-box" style="max-width:500px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
@@ -997,12 +1090,16 @@
         <input type="text" id="part-specs" placeholder="380V - استانلس 316">
       </div>
       <div style="margin-bottom:12px;">
-        <label>صورة قطعة الغيار (رفع صورة أو رابط مباشر):</label>
+        <label>صورة قطعة الغيار (رفع صورة حتى 150KB أو رابط مباشر):</label>
         <div style="display:flex;gap:8px;align-items:center;">
-          <input type="text" id="part-image-url" placeholder="رابط الصورة أو ارفع صورة من جهازك">
-          <input type="file" accept="image/*" style="width:120px;padding:6px;" onchange="handleImageFileUpload(this, 'part-image-url')">
+          <input type="text" id="part-image-url" placeholder="رابط الصورة أو ارفع صورة من جهازك" oninput="renderMiniPreview('part-image-url', 'prev-part-img', '🔩')">
+          <input type="file" accept="image/*" style="width:120px;padding:6px;" onchange="handleImageFileUpload(this, 'part-image-url', 'prev-part-img', '🔩')">
         </div>
-        <button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="document.getElementById('part-image-url').value=''">🗑️ إزالة الصورة والعودة للأيقونة</button>
+        <div class="mini-preview-box">
+          <div id="prev-part-img" class="mini-preview-thumb">🔩</div>
+          <span style="font-size:0.75rem;color:var(--text-muted);">معاينة مصغّرة لقطعة الغيار (≤150KB)</span>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="document.getElementById('part-image-url').value='';renderMiniPreview('part-image-url', 'prev-part-img', '🔩')">🗑️ إزالة الصورة والعودة للأيقونة</button>
       </div>
       <button class="btn btn-emerald btn-block" onclick="saveSparePart()">💾 حفظ قطعة الغيار</button>
     </div>
@@ -1010,7 +1107,7 @@
 
   <!-- Modal: Add Hotel -->
   <div id="modal-add-hotel" class="modal-backdrop">
-    <div class="modal-box" style="max-width:480px;">
+    <div class="modal-box" style="max-width:500px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
         <h3 style="font-size:1.08rem;font-weight:900;">🏨 إضافة فندق جديد</h3>
         <button class="btn btn-outline btn-sm" onclick="closeModal('modal-add-hotel')">✕</button>
@@ -1023,14 +1120,18 @@
         <label>المدينة / المنطقة:</label>
         <input type="text" id="new-hotel-city" placeholder="مكة المكرمة">
       </div>
-      <div class="grid-2" style="margin-bottom:14px;">
+      <div class="grid-3" style="gap:8px;margin-bottom:14px;">
         <div>
-          <label>PIN الفني (4 أرقام):</label>
-          <input type="text" id="new-hotel-tech-pin" value="1111" maxlength="6">
+          <label>PIN الفني:</label>
+          <input type="text" id="new-hotel-tech-pin" value="1111" maxlength="8">
         </div>
         <div>
-          <label>PIN مسؤول الفندق (4 أرقام):</label>
-          <input type="text" id="new-hotel-resp-pin" value="2222" maxlength="6">
+          <label>PIN المهندس:</label>
+          <input type="text" id="new-hotel-resp-pin" value="2222" maxlength="8">
+        </div>
+        <div>
+          <label>PIN إدارة الفندق:</label>
+          <input type="text" id="new-hotel-mgmt-pin" value="5555" maxlength="8">
         </div>
       </div>
       <button class="btn btn-emerald btn-block" onclick="createNewHotel()">إنشاء الفندق</button>
@@ -1080,10 +1181,14 @@
         </div>
       </div>
       <div style="margin-bottom:14px;">
-        <label>صورة المعدة (رابط أو رفع صورة):</label>
+        <label>صورة المعدة (رابط أو رفع صورة حتى 150KB):</label>
         <div style="display:flex;gap:8px;">
-          <input type="text" id="mach-image-url" placeholder="رابط الصورة أو ارفع صورة">
-          <input type="file" accept="image/*" style="width:120px;padding:6px;" onchange="handleImageFileUpload(this, 'mach-image-url')">
+          <input type="text" id="mach-image-url" placeholder="رابط الصورة أو ارفع صورة" oninput="renderMiniPreview('mach-image-url', 'prev-mach-img', '⚙️')">
+          <input type="file" accept="image/*" style="width:120px;padding:6px;" onchange="handleImageFileUpload(this, 'mach-image-url', 'prev-mach-img', '⚙️')">
+        </div>
+        <div class="mini-preview-box">
+          <div id="prev-mach-img" class="mini-preview-thumb">⚙️</div>
+          <span style="font-size:0.75rem;color:var(--text-muted);">معاينة مصغّرة لصورة المعدة (≤150KB)</span>
         </div>
       </div>
       <button class="btn btn-emerald btn-block" onclick="saveMachine()">💾 حفظ بيانات المعدة</button>
@@ -1109,6 +1214,40 @@
     </div>
   </div>
 
+  <!-- Modal: Direct App Install Guide (PWA for Android / iPhone / Desktop) -->
+  <div id="modal-install-pwa" class="modal-backdrop">
+    <div class="modal-box" style="max-width:480px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="pwa-modal-title" style="font-size:1.08rem;font-weight:900;">📲 تثبيت التطبيق مباشرة على جهازك (بدون متجر)</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-install-pwa')">✕</button>
+      </div>
+      <p id="pwa-modal-intro" style="font-size:0.86rem;color:var(--text-muted);margin-bottom:14px;">
+        يعمل النظام كتطبيق مستقل (PWA) على الشاشة الرئيسية لهاتفك أو جهاز الكمبيوتر مع دعم إشعارات الصيانة الفورية:
+      </p>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+        <div style="background:#0f172a;border:1px solid var(--border-color);border-radius:12px;padding:12px;">
+          <strong id="pwa-android-title" style="color:#34d399;font-size:0.9rem;">🤖 هواتف أندرويد وكمبيوتر (Chrome / Edge):</strong>
+          <div id="pwa-android-steps" style="font-size:0.83rem;color:#cbd5e1;margin-top:4px;">
+            1. اضغط على قائمة المتصفح (⋮) بالأعلى.<br>
+            2. اختر <strong>"تثبيت التطبيق" (Install App)</strong> أو <strong>"الإضافة إلى الشاشة الرئيسية"</strong>.
+          </div>
+        </div>
+        <div style="background:#0f172a;border:1px solid var(--border-color);border-radius:12px;padding:12px;">
+          <strong id="pwa-ios-title" style="color:#38bdf8;font-size:0.9rem;">🍎 هواتف آيفون وآيباد (Safari):</strong>
+          <div id="pwa-ios-steps" style="font-size:0.83rem;color:#cbd5e1;margin-top:4px;">
+            1. افتح الرابط في متصفح <strong>Safari</strong>.<br>
+            2. اضغط على زر المشاركة <strong>(Share ⬆️)</strong> بالأسفل.<br>
+            3. اختر <strong>"إضافة إلى الصفحة الرئيسية" (Add to Home Screen)</strong>.
+          </div>
+        </div>
+      </div>
+      <button id="pwa-enable-notif-btn" class="btn btn-emerald btn-block" style="margin-bottom:8px;" onclick="enablePhoneNotificationsExplicitly()">
+        🔔 تفعيل إشعارات الهاتف والصوت الآن
+      </button>
+      <button id="pwa-close-btn" class="btn btn-outline btn-block" onclick="closeModal('modal-install-pwa')">حسناً</button>
+    </div>
+  </div>
+
   <!-- Hidden Printable A4 Container -->
   <div id="printable-report-area"></div>
 
@@ -1116,33 +1255,120 @@
   <div id="toast-box" class="toast hidden"></div>
 
 <script>
-  const STORAGE_KEY = 'MULTI_HOTEL_CMMS_V5_STATE';
+  const STORAGE_KEY = 'MULTI_HOTEL_CMMS_V7_STATE';
+  const LEGACY_STORAGE_KEYS = ['MULTI_HOTEL_CMMS_V6_STATE', 'MULTI_HOTEL_CMMS_V5_STATE'];
   const FIRESTORE_DOC_PATH = ['cmms_sync', 'main_state'];
   const LANG_STORAGE_KEY = 'MULTI_HOTEL_CMMS_LANG';
+  const MAX_IMAGE_BYTES = 150 * 1024; // 150 KB ceiling
 
-  /* ================= ADDITION 1: UI TRANSLATIONS (AR / EN / UR) ================= */
+  /* ================= PASSWORD HASHING (SHA-256) ================= */
+  async function hashSecretAsync(raw) {
+    const str = String(raw || '');
+    if (!str) return '';
+    try {
+      if (window.crypto && window.crypto.subtle) {
+        const enc = new TextEncoder().encode('CMMS_SALT_2026::' + str);
+        const buf = await window.crypto.subtle.digest('SHA-256', enc);
+        return 'sha256:' + Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+    } catch (e) {}
+    return hashSecretSyncFallback(str);
+  }
+
+  function hashSecretSyncFallback(raw) {
+    const str = String(raw || '');
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'fnv1a:' + (h >>> 0).toString(16);
+  }
+
+  async function verifySecretMatch(inputVal, storedVal) {
+    const candidate = String(inputVal || '').trim();
+    const target = String(storedVal || '').trim();
+    if (!candidate || !target) return false;
+    if (target.startsWith('sha256:')) {
+      const hashed = await hashSecretAsync(candidate);
+      return hashed === target;
+    }
+    if (target.startsWith('fnv1a:')) {
+      return hashSecretSyncFallback(candidate) === target;
+    }
+    return candidate === target;
+  }
+
+  async function normalizeSecretsInState(st) {
+    if (!st) return st;
+    if (st.adminAuth) {
+      if (st.adminAuth.password && !st.adminAuth.password.startsWith('sha256:')) {
+        st.adminAuth.passwordHash = await hashSecretAsync(st.adminAuth.password);
+        delete st.adminAuth.password;
+      } else if (!st.adminAuth.passwordHash) {
+        st.adminAuth.passwordHash = await hashSecretAsync('Esraa. 990');
+      }
+    }
+    if (Array.isArray(st.hotels)) {
+      for (const h of st.hotels) {
+        if (h.techPin && !h.techPin.startsWith('sha256:')) {
+          h.techPinPlain = h.techPinPlain || h.techPin;
+          h.techPin = await hashSecretAsync(h.techPinPlain);
+        }
+        if (h.respPin && !h.respPin.startsWith('sha256:')) {
+          h.respPinPlain = h.respPinPlain || h.respPin;
+          h.respPin = await hashSecretAsync(h.respPinPlain);
+        }
+        if (h.mgmtPin && !h.mgmtPin.startsWith('sha256:')) {
+          h.mgmtPinPlain = h.mgmtPinPlain || h.mgmtPin;
+          h.mgmtPin = await hashSecretAsync(h.mgmtPinPlain);
+        } else if (!h.mgmtPin) {
+          h.mgmtPinPlain = '5555';
+          h.mgmtPin = await hashSecretAsync('5555');
+        }
+      }
+    }
+    return st;
+  }
+
+  /* ================= UI TRANSLATIONS (AR / EN / UR) ================= */
   const I18N = {
     ar: {
       dir: 'rtl',
       langAttr: 'ar',
+      installAppBtn: '📲 تثبيت التطبيق على الهاتف / الكمبيوتر',
+      pwaModalTitle: '📲 تثبيت التطبيق مباشرة على جهازك (بدون متجر)',
+      pwaModalIntro: 'يعمل النظام كتطبيق مستقل (PWA) على الشاشة الرئيسية لهاتفك أو جهاز الكمبيوتر مع دعم إشعارات الصيانة الفورية:',
+      pwaAndroidTitle: '🤖 هواتف أندرويد وكمبيوتر (Chrome / Edge):',
+      pwaAndroidSteps: '1. اضغط على قائمة المتصفح (⋮) بالأعلى.<br>2. اختر <strong>"تثبيت التطبيق" (Install App)</strong> أو <strong>"الإضافة إلى الشاشة الرئيسية"</strong>.',
+      pwaIosTitle: '🍎 هواتف آيفون وآيباد (Safari):',
+      pwaIosSteps: '1. افتح الرابط في متصفح <strong>Safari</strong>.<br>2. اضغط على زر المشاركة <strong>(Share ⬆️)</strong> بالأسفل.<br>3. اختر <strong>"إضافة إلى الصفحة الرئيسية" (Add to Home Screen)</strong>.',
+      pwaEnableNotifBtn: '🔔 تفعيل إشعارات الهاتف والصوت الآن',
+      pwaCloseBtn: 'حسناً',
+      welcomeCompany: 'مالك الموقع وشركة الصيانة',
       welcomeHotel: 'الفندق الحالي:',
       welcomeAsset: 'المعدة الممسوحة (QR):',
       codePrefix: 'الكود:',
+      modelPrefix: 'الموديل:',
+      deptPrefix: 'القسم:',
       noAssets: 'لا توجد معدات مسجلة',
       noAssetSelected: 'لا توجد معدة محددة',
-      visitorTitle: 'دخول الزائر / موظف المطبخ',
-      visitorSub: 'دخول فوري بدون رقم سري • عرض الحالة، إبلاغ عطل، وطباعة التقرير',
-      staffHeading: 'دخول الفني ومسؤول الفندق',
+      visitorTitle: '👤 دخول الزائر / موظف المطبخ',
+      visitorSub: 'دخول فوري بدون رقم سري • عرض حالة المعدة وإرسال طلب صيانة فقط',
+      staffHeading: '🔐 دخول الفني، المهندس، وإدارة الفندق',
       selectRole: 'اختر الصلاحية:',
-      techBtn: '🔧 دخول الفني (PIN)',
-      respBtn: '🏨 مسؤول الفندق (PIN)',
+      techBtn: '🔧 الفني',
+      respBtn: '👷‍♂️ المهندس',
+      mgmtBtn: '🏨 إدارة الفندق',
       pinLabel: 'الرقم السري للفندق (4 أرقام):',
       pinSubmit: 'دخول',
       pinError: 'الرقم السري غير صحيح لهذا الفندق.',
       roleVisitor: '👤 زائر / موظف مطبخ',
       roleTech: '🔧 فني الصيانة',
-      roleResp: '🏨 مسؤول الفندق',
-      roleAdmin: '👑 الإدارة المركزية',
+      roleResp: '👷‍♂️ مهندس الصيانة',
+      roleHotelAdmin: '🏨 إدارة الفندق',
+      roleAdmin: '👑 إدارة الشركة',
+      hotelMgmtBtn: '⚙️ إعدادات الفندق وPIN',
       summaryReportBtn: '📊 تقرير الحالة العامة للفندق',
       logoutBtn: '🚪 خروج / تبديل الدور',
       bellTitle: '🔔 طلبات الصيانة وقطع الغيار',
@@ -1152,7 +1378,7 @@
       bellEmpty: 'لا توجد طلبات صيانة أو قطع غيار معلقة حالياً ✅',
       partReqBadge: '📦 طلب قطعة غيار',
       maintReqBadge: '🚨 طلب صيانة',
-      backToAdmin: '⬅ العودة للوحة الإدارة المركزية',
+      backToAdmin: '⬅ العودة للوحة إدارة الشركة',
       printReport: '🖨️ طباعة التقرير',
       qrLabelBtn: '📱 ملصق الباركود (QR)',
       mCode: 'كود المعدة:',
@@ -1171,6 +1397,7 @@
       tabRequests: '📩 طلبات الصيانة والقطع',
       tabLogs: '🛠️ سجل الصيانة والتعليقات',
       approvedParts: 'قطع الغيار المعتمدة للمعدة',
+      addPartBtn: '➕ إضافة قطعة غيار جديدة',
       noParts: 'لا توجد قطع غيار مسجلة لهذه المعدة حتى الآن.',
       stockLabel: 'المتوفر بالمخزن:',
       piecesUnit: 'قطعة',
@@ -1210,8 +1437,8 @@
       reportModalSub: 'جاهز للطباعة الورقية أو الحفظ كملف PDF من المتصفح',
       actualPrintBtn: '🖨️ طباعة فعلية / حفظ PDF',
       closeBtn: 'إغلاق',
-      footerTitle: 'نظام إدارة صيانة وقطع غيار معدات المطابخ والمغاسل متعدد الفنادق (CMMS)',
-      adminLoginBtn: '🔐 دخول الإدارة',
+      footerPrefix: 'جميع الحقوق محفوظة ل',
+      footerLinkText: 'إدارة شركة',
       toastStatusUpdated: 'تم تحديث حالة المعدة بنجاح',
       toastPartReqSent: 'تم إرسال طلب قطعة الغيار وتنبيه الإدارة والفني 🔔',
       toastMaintReqSent: 'تم إرسال طلب الصيانة بنجاح 🔔',
@@ -1262,24 +1489,39 @@
     en: {
       dir: 'ltr',
       langAttr: 'en',
+      installAppBtn: '📲 Install App on Phone / PC',
+      pwaModalTitle: '📲 Install App Directly on Your Device (No Store)',
+      pwaModalIntro: 'Install this system as a standalone app (PWA) on your phone home screen or desktop with instant maintenance alerts:',
+      pwaAndroidTitle: '🤖 Android & Desktop (Chrome / Edge):',
+      pwaAndroidSteps: '1. Tap the browser menu (⋮) at the top.<br>2. Select <strong>"Install App"</strong> or <strong>"Add to Home Screen"</strong>.',
+      pwaIosTitle: '🍎 iPhone & iPad (Safari):',
+      pwaIosSteps: '1. Open this link in <strong>Safari</strong>.<br>2. Tap the <strong>Share (⬆️)</strong> button at the bottom.<br>3. Select <strong>"Add to Home Screen"</strong>.',
+      pwaEnableNotifBtn: '🔔 Enable Phone Notifications & Sound Now',
+      pwaCloseBtn: 'Got it',
+      welcomeCompany: 'Site Owner & Maintenance Company',
       welcomeHotel: 'Current Hotel:',
       welcomeAsset: 'Scanned Asset (QR):',
       codePrefix: 'Code:',
+      modelPrefix: 'Model:',
+      deptPrefix: 'Dept:',
       noAssets: 'No registered assets',
       noAssetSelected: 'No asset selected',
-      visitorTitle: 'Visitor / Kitchen Staff Login',
-      visitorSub: 'Instant access without PIN • View status, report fault & print report',
-      staffHeading: 'Technician & Hotel Manager Login',
+      visitorTitle: '👤 Visitor / Kitchen Staff Login',
+      visitorSub: 'Instant access without PIN • View asset status & submit maintenance request only',
+      staffHeading: '🔐 Technician, Engineer & Hotel Admin Login',
       selectRole: 'Select Role:',
-      techBtn: '🔧 Technician (PIN)',
-      respBtn: '🏨 Hotel Manager (PIN)',
+      techBtn: '🔧 Technician',
+      respBtn: '👷‍♂️ Engineer',
+      mgmtBtn: '🏨 Hotel Admin',
       pinLabel: 'Hotel PIN (4 digits):',
       pinSubmit: 'Login',
       pinError: 'Invalid PIN for this hotel.',
       roleVisitor: '👤 Visitor / Kitchen Staff',
       roleTech: '🔧 Maintenance Technician',
-      roleResp: '🏨 Hotel Manager',
-      roleAdmin: '👑 Central Admin',
+      roleResp: '👷‍♂️ Maintenance Engineer',
+      roleHotelAdmin: '🏨 Hotel Admin',
+      roleAdmin: '👑 Company Admin',
+      hotelMgmtBtn: '⚙️ Hotel & PIN Settings',
       summaryReportBtn: '📊 Hotel General Status Report',
       logoutBtn: '🚪 Exit / Switch Role',
       bellTitle: '🔔 Maintenance & Spare Part Requests',
@@ -1289,7 +1531,7 @@
       bellEmpty: 'No pending maintenance or spare part requests ✅',
       partReqBadge: '📦 Spare Part Request',
       maintReqBadge: '🚨 Maintenance Request',
-      backToAdmin: '⬅ Back to Central Admin',
+      backToAdmin: '⬅ Back to Company Admin',
       printReport: '🖨️ Print Report',
       qrLabelBtn: '📱 QR Sticker',
       mCode: 'Asset Code:',
@@ -1308,6 +1550,7 @@
       tabRequests: '📩 Maintenance & Part Requests',
       tabLogs: '🛠️ Maintenance Logs & Notes',
       approvedParts: 'Approved Spare Parts for Asset',
+      addPartBtn: '➕ Add New Spare Part',
       noParts: 'No spare parts registered for this asset yet.',
       stockLabel: 'In Stock:',
       piecesUnit: 'pcs',
@@ -1347,8 +1590,8 @@
       reportModalSub: 'Ready for print or save as PDF from browser',
       actualPrintBtn: '🖨️ Print / Save PDF',
       closeBtn: 'Close',
-      footerTitle: 'Multi-Hotel Kitchen & Laundry CMMS (Maintenance & Spare Parts)',
-      adminLoginBtn: '🔐 Admin Login',
+      footerPrefix: 'All rights reserved to ',
+      footerLinkText: 'Company Admin',
       toastStatusUpdated: 'Asset status updated successfully',
       toastPartReqSent: 'Spare part request sent & alerts triggered 🔔',
       toastMaintReqSent: 'Maintenance request sent successfully 🔔',
@@ -1399,24 +1642,39 @@
     ur: {
       dir: 'rtl',
       langAttr: 'ur',
+      installAppBtn: '📲 فون / کمپیوٹر پر ایپ انسٹال کریں',
+      pwaModalTitle: '📲 بغیر ایپ اسٹور کے براہ راست ایپ انسٹال کریں',
+      pwaModalIntro: 'فوری مینٹیننس الرٹس کے ساتھ اس سسٹم کو اپنے فون یا کمپیوٹر کی ہوم اسکرین پر ایپ (PWA) کے طور پر انسٹال کریں:',
+      pwaAndroidTitle: '🤖 اینڈرائیڈ اور کمپیوٹر (Chrome / Edge):',
+      pwaAndroidSteps: '1. اوپر براؤزر مینو (⋮) پر کلک کریں۔<br>2. <strong>"Install App"</strong> یا <strong>"Add to Home Screen"</strong> منتخب کریں۔',
+      pwaIosTitle: '🍎 آئی فون اور آئی پیڈ (Safari):',
+      pwaIosSteps: '1. لنک کو <strong>Safari</strong> میں کھولیں۔<br>2. نیچے <strong>Share (⬆️)</strong> بٹن دبائیں۔<br>3. <strong>"Add to Home Screen"</strong> منتخب کریں۔',
+      pwaEnableNotifBtn: '🔔 فون نوٹیفکیشن اور آواز ابھی فعال کریں',
+      pwaCloseBtn: 'ٹھیک ہے',
+      welcomeCompany: 'سائٹ مالک اور مینٹیننس کمپنی',
       welcomeHotel: 'موجودہ ہوٹل:',
       welcomeAsset: 'اسکین شدہ آلہ (QR):',
       codePrefix: 'کوڈ:',
+      modelPrefix: 'ماڈل:',
+      deptPrefix: 'شعبہ:',
       noAssets: 'کوئی آلہ درج نہیں ہے',
       noAssetSelected: 'کوئی آلہ منتخب نہیں ہے',
-      visitorTitle: 'وزیٹر / کچن اسٹاف لاگ ان',
-      visitorSub: 'پن کے بغیر فوری رسائی • اسٹیٹس دیکھیں، خرابی کی اطلاع دیں اور رپورٹ پرنٹ کریں',
-      staffHeading: 'ٹیکنیشن اور ہوٹل منیجر لاگ ان',
+      visitorTitle: '👤 وزیٹر / کچن اسٹاف لاگ ان',
+      visitorSub: 'پن کے بغیر فوری رسائی • آلہ کی حالت دیکھیں اور صرف مینٹیننس درخواست بھیجیں',
+      staffHeading: '🔐 ٹیکنیشن، انجینئر اور ہوٹل ایڈمن لاگ ان',
       selectRole: 'کردار منتخب کریں:',
-      techBtn: '🔧 ٹیکنیشن (PIN)',
-      respBtn: '🏨 ہوٹل منیجر (PIN)',
+      techBtn: '🔧 ٹیکنیشن',
+      respBtn: '👷‍♂️ انجینئر',
+      mgmtBtn: '🏨 ہوٹل ایڈمن',
       pinLabel: 'ہوٹل پن کوڈ (4 ہندسے):',
       pinSubmit: 'داخل ہوں',
       pinError: 'اس ہوٹل کے لیے پن کوڈ درست نہیں ہے۔',
       roleVisitor: '👤 وزیٹر / کچن اسٹاف',
       roleTech: '🔧 مینٹیننس ٹیکنیشن',
-      roleResp: '🏨 ہوٹل منیجر',
-      roleAdmin: '👑 مرکزی ایڈمن',
+      roleResp: '👷‍♂️ مینٹیننس انجینئر',
+      roleHotelAdmin: '🏨 ہوٹل ایڈمن',
+      roleAdmin: '👑 کمپنی ایڈمن',
+      hotelMgmtBtn: '⚙️ ہوٹل اور PIN سیٹنگز',
       summaryReportBtn: '📊 ہوٹل کی عمومی حالت کی رپورٹ',
       logoutBtn: '🚪 باہر نکلیں / کردار بدلیں',
       bellTitle: '🔔 مینٹیننس اور اسپیئر پارٹس کی درخواستیں',
@@ -1426,7 +1684,7 @@
       bellEmpty: 'فی الحال کوئی زیر التواء درخواست نہیں ہے ✅',
       partReqBadge: '📦 اسپیئر پارٹ کی درخواست',
       maintReqBadge: '🚨 مینٹیننس کی درخواست',
-      backToAdmin: '⬅ مرکزی ایڈمن ڈیش بورڈ پر واپس',
+      backToAdmin: '⬅ کمپنی ایڈمن ڈیش بورڈ پر واپس',
       printReport: '🖨️ رپورٹ پرنٹ کریں',
       qrLabelBtn: '📱 QR اسٹیکر',
       mCode: 'آلہ کوڈ:',
@@ -1445,6 +1703,7 @@
       tabRequests: '📩 مینٹیننس اور پارٹس کی درخواستیں',
       tabLogs: '🛠️ مینٹیننس ریکارڈ اور تبصرے',
       approvedParts: 'اس آلہ کے منظور شدہ اسپیئر پارٹس',
+      addPartBtn: '➕ نیا اسپیئر پارٹ شامل کریں',
       noParts: 'اس آلہ کے لیے ابھی تک کوئی اسپیئر پارٹ درج نہیں ہے۔',
       stockLabel: 'اسٹاک میں موجود:',
       piecesUnit: 'عدد',
@@ -1484,8 +1743,8 @@
       reportModalSub: 'پرنٹ کرنے یا براؤزر سے PDF محفوظ کرنے کے لیے تیار',
       actualPrintBtn: '🖨️ پرنٹ / PDF محفوظ کریں',
       closeBtn: 'بند کریں',
-      footerTitle: 'ملٹی ہوٹل کچن اور لانڈری سی ایم ایم ایس (CMMS)',
-      adminLoginBtn: '🔐 ایڈمن لاگ ان',
+      footerPrefix: 'جملہ حقوق محفوظ ہیں ',
+      footerLinkText: 'کمپنی ایڈمن',
       toastStatusUpdated: 'آلہ کی حالت کامیابی سے اپڈیٹ ہو گئی',
       toastPartReqSent: 'اسپیئر پارٹ کی درخواست بھیج دی گئی اور الرٹ جاری ہو گیا 🔔',
       toastMaintReqSent: 'مینٹیننس درخواست کامیابی سے بھیج دی گئی 🔔',
@@ -1542,6 +1801,17 @@
     return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ar[key] || key;
   }
 
+  function renderFooterTexts() {
+    const prefixEl = document.getElementById('footer-rights-prefix');
+    const linkEl = document.getElementById('footer-company-admin-link');
+    const afterEl = document.getElementById('footer-company-after-text');
+    const afterName = (state && state.footerCompanyAfter) || 'الوتين للصيانة';
+
+    if (prefixEl) prefixEl.textContent = t('footerPrefix');
+    if (linkEl) linkEl.textContent = t('footerLinkText');
+    if (afterEl) afterEl.textContent = afterName;
+  }
+
   function applyLanguageTexts() {
     const langCfg = I18N[currentLang] || I18N.ar;
     document.documentElement.setAttribute('lang', langCfg.langAttr);
@@ -1550,12 +1820,25 @@
     ['ar', 'en', 'ur'].forEach(code => {
       const btn = document.getElementById('lang-btn-' + code);
       if (btn) btn.classList.toggle('active', code === currentLang);
+      const wBtn = document.getElementById('lang-btn-welcome-' + code);
+      if (wBtn) wBtn.classList.toggle('active', code === currentLang);
     });
 
-    // Welcome view texts
     const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const setHtml = (id, val) => { const el = document.getElementById(id); if (el) el.innerHTML = val; };
     const setPh = (id, val) => { const el = document.getElementById(id); if (el) el.placeholder = val; };
 
+    setText('btn-install-pwa', t('installAppBtn'));
+    setText('pwa-modal-title', t('pwaModalTitle'));
+    setText('pwa-modal-intro', t('pwaModalIntro'));
+    setText('pwa-android-title', t('pwaAndroidTitle'));
+    setHtml('pwa-android-steps', t('pwaAndroidSteps'));
+    setText('pwa-ios-title', t('pwaIosTitle'));
+    setHtml('pwa-ios-steps', t('pwaIosSteps'));
+    setText('pwa-enable-notif-btn', t('pwaEnableNotifBtn'));
+    setText('pwa-close-btn', t('pwaCloseBtn'));
+
+    setText('lbl-welcome-company', t('welcomeCompany'));
     setText('lbl-welcome-hotel', t('welcomeHotel'));
     setText('lbl-welcome-asset', t('welcomeAsset'));
     setText('visitor-btn-title', t('visitorTitle'));
@@ -1564,21 +1847,19 @@
     setText('lbl-select-role', t('selectRole'));
     setText('btn-select-tech', t('techBtn'));
     setText('btn-select-resp', t('respBtn'));
+    setText('btn-select-mgmt', t('mgmtBtn'));
     setText('lbl-pin-input', t('pinLabel'));
     setText('btn-pin-submit', t('pinSubmit'));
     setText('pin-error-msg', t('pinError'));
 
-    // Topbar & Footer
+    setText('btn-hotel-mgmt-settings', t('hotelMgmtBtn'));
     setText('btn-hotel-summary-report', t('summaryReportBtn'));
     setText('btn-logout-role', t('logoutBtn'));
     setText('bell-header-title', t('bellTitle'));
-    setText('footer-system-title', t('footerTitle'));
-    setText('footer-admin-login-btn', t('adminLoginBtn'));
-
-    // Machine view
     setText('btn-back-to-admin', t('backToAdmin'));
     setText('btn-print-machine-report', t('printReport'));
     setText('btn-show-qr-modal', t('qrLabelBtn'));
+
     setText('lbl-m-code', t('mCode'));
     setText('lbl-m-model', t('mModel'));
     setText('lbl-m-dept', t('mDept'));
@@ -1588,8 +1869,17 @@
     setText('btn-status-op', t('statusOp'));
     setText('btn-status-maint', t('statusMaint'));
     setText('btn-status-broken', t('statusBroken'));
+
     setText('mtab-btn-parts', t('tabParts'));
+    const reqBadge = document.getElementById('tab-req-count');
+    const reqBtn = document.getElementById('mtab-btn-requests');
+    if (reqBtn && reqBadge) {
+      reqBtn.innerHTML = `${t('tabRequests')} <span id="tab-req-count" style="background:#ef4444;color:#fff;padding:1px 7px;border-radius:999px;font-size:0.75rem;">${reqBadge.textContent}</span>`;
+    }
+    setText('mtab-btn-logs', t('tabLogs'));
+
     setText('heading-approved-parts', t('approvedParts'));
+    setText('btn-add-part', t('addPartBtn'));
     setText('heading-maint-req', t('maintReqHeading'));
     setText('lbl-req-sender', t('reqSender'));
     setPh('req-maint-sender', t('reqSenderPh'));
@@ -1603,6 +1893,7 @@
     setPh('req-part-note', t('reqPartNotePh'));
     setText('btn-submit-part-req', t('submitPartBtn'));
     setText('heading-asset-req-log', t('assetReqLogHeading'));
+
     setText('heading-add-log', t('addLogHeading'));
     setText('lbl-log-tech', t('logTech'));
     setText('lbl-log-type', t('logType'));
@@ -1615,21 +1906,21 @@
     setText('heading-maint-logs', t('maintLogsHeading'));
     setText('heading-comments-list', t('commentsHeading'));
 
-    // Report preview modal
     setText('report-modal-title', t('reportModalTitle'));
     setText('report-modal-sub', t('reportModalSub'));
     setText('btn-actual-print', t('actualPrintBtn'));
     setText('btn-close-report-modal', t('closeBtn'));
+    renderFooterTexts();
   }
 
   function setAppLanguage(lang) {
     if (!I18N[lang]) return;
     currentLang = lang;
-    try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (e) {}
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
     applyLanguageTexts();
     if (currentRole === 'welcome') {
       initWelcomePortal();
-    } else if (currentRole !== 'admin') {
+    } else if (!document.getElementById('view-machine').classList.contains('hidden')) {
       updateTopbar();
       const asset = state.assets.find(a => a.id === currentAssetId);
       if (asset) renderMachineDetails(asset);
@@ -1638,7 +1929,113 @@
     }
   }
 
-  /* ================= ADDITION 2: SOUND & BROWSER SYSTEM ALERTS ================= */
+  /* ================= PWA DIRECT INSTALL & SERVICE WORKER ================= */
+  let deferredInstallPrompt = null;
+  let swRegistrationRef = null;
+
+  function setupPwaManifestAndServiceWorker() {
+    try {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0f172a"/><circle cx="256" cy="256" r="170" fill="none" stroke="#38bdf8" stroke-width="28"/><path d="M210 175l95 95-35 35-95-95zM185 315l125-125 22 22-125 125z" fill="#34d399"/></svg>`;
+      const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+      const manifestObj = {
+        name: 'شركة الوتين للصيانة | نظام إدارة صيانة الفنادق',
+        short_name: 'الوتين CMMS',
+        description: 'نظام إدارة صيانة معدات المطابخ والمغاسل للفنادق',
+        start_url: window.location.href.split('#')[0],
+        display: 'standalone',
+        background_color: '#090d16',
+        theme_color: '#0ea5e9',
+        orientation: 'any',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = URL.createObjectURL(manifestBlob);
+      document.head.appendChild(manifestLink);
+
+      const appleIcon = document.createElement('link');
+      appleIcon.rel = 'apple-touch-icon';
+      appleIcon.href = iconUrl;
+      document.head.appendChild(appleIcon);
+    } catch (e) {}
+
+    if ('serviceWorker' in navigator) {
+      try {
+        const swCode = `
+          self.addEventListener('install', (e) => self.skipWaiting());
+          self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+          self.addEventListener('fetch', () => {});
+          self.addEventListener('notificationclick', (event) => {
+            event.notification.close();
+            event.waitUntil(
+              self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+                for (const client of clientList) {
+                  if ('focus' in client) return client.focus();
+                }
+                if (self.clients.openWindow) return self.clients.openWindow('./');
+              })
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).then((reg) => {
+          swRegistrationRef = reg;
+        }).catch(() => {});
+      } catch (e) {}
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    showToast('تم تثبيت التطبيق على جهازك بنجاح ✅');
+  });
+
+  async function handleInstallAppClick() {
+    requestBrowserNotificationPermissionIfNeeded();
+    if (deferredInstallPrompt) {
+      try {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          return;
+        }
+      } catch (e) {}
+    }
+    openModal('modal-install-pwa');
+  }
+
+  function enablePhoneNotificationsExplicitly() {
+    playNotificationSound();
+    if (!('Notification' in window)) {
+      showToast('المتصفح لا يدعم إشعارات النظام، تم تفعيل التنبيه الصوتي', true);
+      return;
+    }
+    Notification.requestPermission().then((perm) => {
+      if (perm === 'granted') {
+        showSystemDesktopOrPhoneNotification(
+          'شركة الوتين للصيانة 🔔',
+          'تم تفعيل إشعارات الهاتف بنجاح! ستصلك تنبيهات الصيانة وقطع الغيار فوراً.',
+          'cmms-test-' + Date.now()
+        );
+        showToast('تم تفعيل إشعارات الهاتف والصوت بنجاح 🔔');
+      } else {
+        showToast('يرجى السماح بالإشعارات من إعدادات المتصفح للهاتف', true);
+      }
+    }).catch(() => {});
+  }
+
+  /* ================= SOUND & BROWSER / PHONE SYSTEM ALERTS ================= */
   let knownPendingRequestIds = new Set();
   let hasInitializedAlertBaseline = false;
 
@@ -1676,34 +2073,44 @@
     }
   }
 
+  function showSystemDesktopOrPhoneNotification(title, body, tagKey = '') {
+    const opts = {
+      body,
+      tag: tagKey || ('cmms-' + Date.now()),
+      renotify: true,
+      vibrate: [200, 100, 200]
+    };
+    if (swRegistrationRef && typeof swRegistrationRef.showNotification === 'function') {
+      swRegistrationRef.showNotification(title, opts).catch(() => {
+        try { new Notification(title, opts); } catch (e) {}
+      });
+      return;
+    }
+    try {
+      const n = new Notification(title, opts);
+      n.onclick = () => {
+        window.focus();
+        n.close();
+      };
+    } catch (e) {}
+  }
+
   function triggerSystemAlert(title, body, tagKey = '') {
     playNotificationSound();
     if (!('Notification' in window)) return;
     if (Notification.permission === 'granted') {
-      try {
-        const n = new Notification(title, {
-          body,
-          tag: tagKey || ('cmms-' + Date.now()),
-          renotify: true
-        });
-        n.onclick = () => {
-          window.focus();
-          n.close();
-        };
-      } catch (e) {}
+      showSystemDesktopOrPhoneNotification(title, body, tagKey);
     } else if (Notification.permission === 'default') {
       Notification.requestPermission().then((perm) => {
         if (perm === 'granted') {
-          try {
-            new Notification(title, { body, tag: tagKey || ('cmms-' + Date.now()) });
-          } catch (e) {}
+          showSystemDesktopOrPhoneNotification(title, body, tagKey);
         }
       }).catch(() => {});
     }
   }
 
   function checkAndAlertNewRequestsForStaff() {
-    const isStaff = currentRole === 'technician' || currentRole === 'admin';
+    const isStaff = currentRole === 'technician' || currentRole === 'responsible' || currentRole === 'hotel_admin' || currentRole === 'admin';
     const allPending = [];
     state.assets.forEach(asset => {
       const hotel = state.hotels.find(h => h.id === asset.hotelId);
@@ -1756,8 +2163,9 @@
   const DEFAULT_STATE = {
     adminAuth: {
       email: 'mohamedalsherpiny77a@gmail.com',
-      password: 'Esraa. 990'
+      passwordHash: hashSecretSyncFallback('Esraa. 990')
     },
+    footerCompanyAfter: 'الوتين للصيانة',
     baseUrl: 'https://mohamedalsherpiny77a-oss.github.io/cmms-site',
     firebaseConfig: JSON.stringify(DEFAULT_FIREBASE_CONFIG_OBJ),
     hotels: [
@@ -1766,24 +2174,32 @@
         name: 'فندق الصفوة المكي',
         city: 'مكة المكرمة',
         hotelLogo: '',
-        companyName: 'مؤسسة الأفق الهندسية',
+        companyName: 'شركة الوتين للصيانة',
         companyLogo: '',
         welcomeMsg: 'مرحباً بك في بوابة الصيانة الذكية لمعدات المطابخ والمغاسل — امسح الباركود لمتابعة حالة المعدة أو طلب الصيانة.',
         reportFooter: 'معتمد من قسم الصيانة الهندسية ومعدات المطابخ — نسخة رسمية',
-        techPin: '1111',
-        respPin: '2222'
+        techPin: hashSecretSyncFallback('1111'),
+        techPinPlain: '1111',
+        respPin: hashSecretSyncFallback('2222'),
+        respPinPlain: '2222',
+        mgmtPin: hashSecretSyncFallback('5555'),
+        mgmtPinPlain: '5555'
       },
       {
         id: 'HTL-02',
         name: 'فندق دار التوحيد',
         city: 'مكة المكرمة',
         hotelLogo: '',
-        companyName: 'مؤسسة الأفق الهندسية',
+        companyName: 'شركة الوتين للصيانة',
         companyLogo: '',
         welcomeMsg: 'نظام الصيانة الوقائية والإصلاحية لمعدات المطابخ المركزية.',
         reportFooter: 'معتمد من إدارة الهندسة والصيانة',
-        techPin: '3333',
-        respPin: '4444'
+        techPin: hashSecretSyncFallback('3333'),
+        techPinPlain: '3333',
+        respPin: hashSecretSyncFallback('4444'),
+        respPinPlain: '4444',
+        mgmtPin: hashSecretSyncFallback('6666'),
+        mgmtPinPlain: '6666'
       }
     ],
     assets: [
@@ -1860,7 +2276,7 @@
   };
 
   let state = loadState();
-  let currentRole = 'welcome'; // 'welcome' | 'visitor' | 'technician' | 'responsible' | 'admin'
+  let currentRole = 'welcome'; // 'welcome' | 'visitor' | 'technician' | 'responsible' | 'hotel_admin' | 'admin'
   let selectedPinRole = 'technician';
   let currentHotelId = state.hotels[0]?.id || 'HTL-01';
   let currentAssetId = state.assets.find(a => a.hotelId === currentHotelId)?.id || state.assets[0]?.id;
@@ -1872,13 +2288,20 @@
 
   function loadState() {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      let saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) {
+        for (const k of LEGACY_STORAGE_KEYS) {
+          saved = localStorage.getItem(k);
+          if (saved) break;
+        }
+      }
       if (saved) {
         const parsed = JSON.parse(saved);
         return {
           ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
           ...parsed,
           adminAuth: { ...DEFAULT_STATE.adminAuth, ...(parsed.adminAuth || {}) },
+          footerCompanyAfter: parsed.footerCompanyAfter || DEFAULT_STATE.footerCompanyAfter,
           baseUrl: parsed.baseUrl || DEFAULT_STATE.baseUrl,
           firebaseConfig: parsed.firebaseConfig || DEFAULT_STATE.firebaseConfig,
           hotels: Array.isArray(parsed.hotels) && parsed.hotels.length ? parsed.hotels : DEFAULT_STATE.hotels,
@@ -1915,10 +2338,11 @@
       const hAsset = state.assets.find(a => a.hotelId === currentHotelId) || state.assets[0];
       currentAssetId = hAsset ? hAsset.id : '';
     }
+    renderFooterTexts();
 
     if (currentRole === 'welcome') {
       initWelcomePortal();
-    } else if (currentRole === 'machine' || !document.getElementById('view-machine').classList.contains('hidden')) {
+    } else if (!document.getElementById('view-machine').classList.contains('hidden')) {
       updateTopbar();
       const asset = state.assets.find(a => a.id === currentAssetId);
       if (asset) renderMachineDetails(asset);
@@ -1955,18 +2379,24 @@
       }
 
       const docRef = firestoreDb.collection(FIRESTORE_DOC_PATH[0]).doc(FIRESTORE_DOC_PATH[1]);
-      firestoreUnsubscribe = docRef.onSnapshot((snap) => {
+      firestoreUnsubscribe = docRef.onSnapshot(async (snap) => {
         if (snap.exists) {
           const remoteData = snap.data();
           if (remoteData && Array.isArray(remoteData.hotels) && Array.isArray(remoteData.assets)) {
-            const payload = {
+            const payload = await normalizeSecretsInState({
               adminAuth: remoteData.adminAuth || state.adminAuth,
+              footerCompanyAfter: remoteData.footerCompanyAfter || state.footerCompanyAfter,
               baseUrl: remoteData.baseUrl || state.baseUrl,
               firebaseConfig: state.firebaseConfig,
               hotels: remoteData.hotels,
               assets: remoteData.assets
-            };
-            const sig = JSON.stringify({ hotels: payload.hotels, assets: payload.assets, baseUrl: payload.baseUrl });
+            });
+            const sig = JSON.stringify({
+              hotels: payload.hotels,
+              assets: payload.assets,
+              baseUrl: payload.baseUrl,
+              footerCompanyAfter: payload.footerCompanyAfter
+            });
             if (sig !== lastSyncedSignature) {
               isApplyingRemoteState = true;
               lastSyncedSignature = sig;
@@ -1995,6 +2425,7 @@
     try {
       const cleanPayload = JSON.parse(JSON.stringify({
         adminAuth: state.adminAuth,
+        footerCompanyAfter: state.footerCompanyAfter,
         baseUrl: state.baseUrl,
         hotels: state.hotels,
         assets: state.assets,
@@ -2003,7 +2434,8 @@
       lastSyncedSignature = JSON.stringify({
         hotels: cleanPayload.hotels,
         assets: cleanPayload.assets,
-        baseUrl: cleanPayload.baseUrl
+        baseUrl: cleanPayload.baseUrl,
+        footerCompanyAfter: cleanPayload.footerCompanyAfter
       });
       firestoreDb.collection(FIRESTORE_DOC_PATH[0]).doc(FIRESTORE_DOC_PATH[1]).set(cleanPayload).catch((err) => {
         console.warn('Firestore write error:', err);
@@ -2017,6 +2449,7 @@
     } catch (e) {
       showToast('تنبيه: مساحة التخزين المحلية ممتلئة بسبب حجم الصور', true);
     }
+    renderFooterTexts();
     updateNotificationBell();
     checkAndAlertNewRequestsForStaff();
     pushStateToFirestore();
@@ -2028,7 +2461,7 @@
     el.style.background = isError ? '#ef4444' : '#10b981';
     el.classList.remove('hidden');
     clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+    window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
   }
 
   function openModal(id) { document.getElementById(id).classList.add('open'); }
@@ -2046,22 +2479,68 @@
     return t('statusBrokenPlain');
   }
 
-  function handleImageFileUpload(inputEl, targetInputId) {
+  /* ================= MINIATURE PREVIEW & ≤150KB AUTO COMPRESSION ================= */
+  function renderMiniPreview(inputId, previewBoxId, fallbackEmoji) {
+    const box = document.getElementById(previewBoxId);
+    const val = (document.getElementById(inputId)?.value || '').trim();
+    if (!box) return;
+    if (val) {
+      box.innerHTML = `<img src="${val}" alt="معاينة">`;
+    } else {
+      box.textContent = fallbackEmoji || '🖼️';
+    }
+  }
+
+  function estimateDataUrlBytes(dataUrl) {
+    const base64Part = (dataUrl || '').split(',')[1] || '';
+    return Math.ceil((base64Part.length * 3) / 4);
+  }
+
+  function compressImageTo150KB(img, callback) {
+    let maxDim = 900;
+    let quality = 0.82;
+    let attempts = 0;
+
+    function encodeStep() {
+      attempts++;
+      const ratio = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round((img.width || 300) * ratio));
+      canvas.height = Math.max(1, Math.round((img.height || 300) * ratio));
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      let dataUrl = canvas.toDataURL('image/jpeg', quality);
+      if (estimateDataUrlBytes(dataUrl) > MAX_IMAGE_BYTES && attempts < 10) {
+        if (quality > 0.35) {
+          quality = Math.max(0.32, +(quality - 0.12).toFixed(2));
+        } else {
+          maxDim = Math.max(240, Math.round(maxDim * 0.75));
+          quality = 0.72;
+        }
+        encodeStep();
+        return;
+      }
+      callback(dataUrl, estimateDataUrlBytes(dataUrl));
+    }
+
+    encodeStep();
+  }
+
+  function handleImageFileUpload(inputEl, targetInputId, previewBoxId = '', fallbackEmoji = '🖼️') {
     const file = inputEl.files && inputEl.files[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = function(e) {
       const img = new Image();
       img.onload = function() {
-        const canvas = document.createElement('canvas');
-        const maxW = 480;
-        const scale = Math.min(1, maxW / img.width);
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        document.getElementById(targetInputId).value = canvas.toDataURL('image/jpeg', 0.78);
-        showToast('تم تحميل الصورة بنجاح');
+        compressImageTo150KB(img, (compressedUrl, byteSize) => {
+          const target = document.getElementById(targetInputId);
+          if (target) target.value = compressedUrl;
+          if (previewBoxId) renderMiniPreview(targetInputId, previewBoxId, fallbackEmoji);
+          const kb = Math.max(1, Math.round(byteSize / 1024));
+          showToast(`تم ضغط الصورة تلقائياً (${kb} KB)`);
+        });
       };
       img.src = e.target.result;
     };
@@ -2085,13 +2564,16 @@
     const hotel = state.hotels.find(h => h.id === currentHotelId) || state.hotels[0];
     if (!hotel) return;
 
-    document.getElementById('welcome-company-name').textContent = hotel.companyName || 'مؤسسة الأفق الهندسية';
+    document.getElementById('welcome-company-name').textContent = hotel.companyName || 'شركة الوتين للصيانة';
     document.getElementById('welcome-hotel-name').textContent = hotel.name;
     document.getElementById('welcome-hotel-city').textContent = hotel.city || '';
     document.getElementById('welcome-custom-msg').textContent = hotel.welcomeMsg || '';
 
     const compLogo = document.getElementById('welcome-company-logo');
-    compLogo.innerHTML = hotel.companyLogo ? `<img src="${hotel.companyLogo}" alt="شعار">` : 'شركة';
+    compLogo.innerHTML = hotel.companyLogo ? `<img src="${hotel.companyLogo}" alt="شعار الشركة">` : 'شركة';
+
+    const hotelLogo = document.getElementById('welcome-hotel-logo');
+    hotelLogo.innerHTML = hotel.hotelLogo ? `<img src="${hotel.hotelLogo}" alt="شعار الفندق">` : 'فندق';
 
     const hotelAssets = state.assets.filter(a => a.hotelId === hotel.id);
     const assetSel = document.getElementById('welcome-asset-select');
@@ -2111,19 +2593,40 @@
   function onWelcomeAssetChange() {
     currentAssetId = document.getElementById('welcome-asset-select').value;
     const asset = state.assets.find(a => a.id === currentAssetId);
+    const imgEl = document.getElementById('welcome-asset-img');
+    const emojiEl = document.getElementById('welcome-asset-emoji');
+
     if (asset) {
-      document.getElementById('welcome-asset-code-label').textContent = `${t('codePrefix')} ${asset.code} | ${asset.dept || ''}`;
+      document.getElementById('welcome-asset-title').textContent = asset.name;
+      document.getElementById('welcome-asset-code-label').textContent = `${t('codePrefix')} ${asset.code}`;
+      document.getElementById('welcome-asset-meta-label').textContent =
+        `${t('modelPrefix')} ${asset.model || '-'} • ${t('deptPrefix')} ${asset.dept || '-'}`;
+
+      if (asset.image) {
+        imgEl.src = asset.image;
+        imgEl.classList.remove('hidden');
+        emojiEl.classList.add('hidden');
+      } else {
+        imgEl.classList.add('hidden');
+        emojiEl.classList.remove('hidden');
+      }
+
       document.getElementById('welcome-asset-status-badge').outerHTML =
         getStatusBadgeHtml(asset.status).replace('class="badge', 'id="welcome-asset-status-badge" class="badge');
     } else {
-      document.getElementById('welcome-asset-code-label').textContent = t('noAssetSelected');
+      document.getElementById('welcome-asset-title').textContent = t('noAssetSelected');
+      document.getElementById('welcome-asset-code-label').textContent = `${t('codePrefix')} -`;
+      document.getElementById('welcome-asset-meta-label').textContent = '-';
+      imgEl.classList.add('hidden');
+      emojiEl.classList.remove('hidden');
     }
   }
 
   function selectPinRole(role) {
     selectedPinRole = role;
-    document.getElementById('btn-select-tech').className = role === 'technician' ? 'btn btn-primary' : 'btn btn-outline';
-    document.getElementById('btn-select-resp').className = role === 'responsible' ? 'btn btn-primary' : 'btn btn-outline';
+    document.getElementById('btn-select-tech').className = role === 'technician' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+    document.getElementById('btn-select-resp').className = role === 'responsible' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+    document.getElementById('btn-select-mgmt').className = role === 'hotel_admin' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
     document.getElementById('pin-error-msg').style.display = 'none';
   }
 
@@ -2133,25 +2636,29 @@
     openMachineWorkspace();
   }
 
-  function verifyStaffPin() {
+  async function verifyStaffPin() {
     const pin = document.getElementById('pin-input-field').value.trim();
     const hotel = state.hotels.find(h => h.id === currentHotelId);
     const errEl = document.getElementById('pin-error-msg');
     if (!hotel) return;
 
-    const expectedPin = selectedPinRole === 'technician' ? hotel.techPin : hotel.respPin;
-    if (pin === expectedPin) {
+    const targetPin = selectedPinRole === 'technician'
+      ? hotel.techPin
+      : (selectedPinRole === 'hotel_admin' ? hotel.mgmtPin : hotel.respPin);
+
+    const ok = await verifySecretMatch(pin, targetPin);
+    if (ok) {
       errEl.style.display = 'none';
       document.getElementById('pin-input-field').value = '';
       currentRole = selectedPinRole;
-      if (currentRole === 'technician') {
+      if (currentRole === 'technician' || currentRole === 'responsible' || currentRole === 'hotel_admin') {
         requestBrowserNotificationPermissionIfNeeded();
       }
       if (!currentAssetId) {
         const firstAsset = state.assets.find(a => a.hotelId === hotel.id);
         if (firstAsset) currentAssetId = firstAsset.id;
       }
-      if (!currentAssetId && currentRole === 'responsible') {
+      if (!currentAssetId && (currentRole === 'responsible' || currentRole === 'hotel_admin')) {
         openHotelSummaryReport();
         return;
       }
@@ -2178,30 +2685,34 @@
     topbar.classList.remove('hidden');
     const hotel = state.hotels.find(h => h.id === currentHotelId) || state.hotels[0];
 
+    document.getElementById('topbar-company-name').textContent = hotel?.companyName || 'شركة الوتين للصيانة';
     document.getElementById('topbar-hotel-name').textContent = currentRole === 'admin' ? t('roleAdmin') : (hotel?.name || '');
-    document.getElementById('topbar-company-name').textContent = hotel?.companyName || 'مؤسسة الأفق الهندسية';
+
+    const compLogoEl = document.getElementById('topbar-company-logo');
+    if (compLogoEl) {
+      compLogoEl.innerHTML = hotel?.companyLogo ? `<img src="${hotel.companyLogo}" alt="شعار الشركة">` : 'شركة';
+    }
+
     const logoEl = document.getElementById('topbar-hotel-logo');
-    logoEl.innerHTML = hotel?.hotelLogo ? `<img src="${hotel.hotelLogo}" alt="شعار">` : (currentRole === 'admin' ? '👑' : 'فندق');
+    logoEl.innerHTML = hotel?.hotelLogo ? `<img src="${hotel.hotelLogo}" alt="شعار الفندق">` : (currentRole === 'admin' ? '👑' : 'فندق');
 
     const roleNames = {
       visitor: t('roleVisitor'),
       technician: t('roleTech'),
       responsible: t('roleResp'),
+      hotel_admin: t('roleHotelAdmin'),
       admin: t('roleAdmin')
     };
     document.getElementById('role-badge').textContent = roleNames[currentRole] || '';
 
-    // Hotel Summary Report Button: ONLY for Hotel Responsible & Admin
-    const summaryBtn = document.getElementById('btn-hotel-summary-report');
-    if (currentRole === 'responsible' || currentRole === 'admin') {
-      summaryBtn.classList.remove('hidden');
-    } else {
-      summaryBtn.classList.add('hidden');
-    }
+    document.getElementById('btn-hotel-mgmt-settings').classList.toggle('hidden', currentRole !== 'hotel_admin');
 
-    // Notification Bell: ONLY for Technician & Admin
+    const canSeeSummary = currentRole === 'responsible' || currentRole === 'hotel_admin' || currentRole === 'admin';
+    document.getElementById('btn-hotel-summary-report').classList.toggle('hidden', !canSeeSummary);
+
+    const canSeeBell = currentRole === 'technician' || currentRole === 'hotel_admin' || currentRole === 'admin';
     const bellBox = document.getElementById('notification-bell-box');
-    if (currentRole === 'technician' || currentRole === 'admin') {
+    if (canSeeBell) {
       bellBox.classList.remove('hidden');
       updateNotificationBell();
     } else {
@@ -2212,7 +2723,7 @@
   function getPendingNotifications() {
     const items = [];
     state.assets.forEach(asset => {
-      if (currentRole === 'technician' && asset.hotelId !== currentHotelId) return;
+      if ((currentRole === 'technician' || currentRole === 'hotel_admin') && asset.hotelId !== currentHotelId) return;
       const hotel = state.hotels.find(h => h.id === asset.hotelId);
       (asset.requests || []).forEach(req => {
         if (req.status === 'pending') {
@@ -2289,6 +2800,41 @@
     switchMachineTab('requests');
   }
 
+  /* ================= HOTEL ADMIN SELF-SERVICE MODAL (SINGLE HOTEL ONLY) ================= */
+  function openHotelMgmtModal() {
+    const hotel = state.hotels.find(h => h.id === currentHotelId);
+    if (!hotel) return;
+    document.getElementById('hmgmt-hotel-banner').textContent = `${hotel.name} (${hotel.city || ''})`;
+    document.getElementById('hmgmt-hotel-logo').value = hotel.hotelLogo || '';
+    renderMiniPreview('hmgmt-hotel-logo', 'prev-hmgmt-logo', '🏨');
+    document.getElementById('hmgmt-tech-pin').value = hotel.techPinPlain || '';
+    document.getElementById('hmgmt-resp-pin').value = hotel.respPinPlain || '';
+    document.getElementById('hmgmt-self-pin').value = hotel.mgmtPinPlain || '';
+    openModal('modal-hotel-mgmt');
+  }
+
+  async function saveHotelMgmtSettings() {
+    const hotel = state.hotels.find(h => h.id === currentHotelId);
+    if (!hotel) return;
+    const newLogo = document.getElementById('hmgmt-hotel-logo').value.trim();
+    const techP = document.getElementById('hmgmt-tech-pin').value.trim() || hotel.techPinPlain || '1111';
+    const respP = document.getElementById('hmgmt-resp-pin').value.trim() || hotel.respPinPlain || '2222';
+    const mgmtP = document.getElementById('hmgmt-self-pin').value.trim() || hotel.mgmtPinPlain || '5555';
+
+    hotel.hotelLogo = newLogo;
+    hotel.techPinPlain = techP;
+    hotel.techPin = await hashSecretAsync(techP);
+    hotel.respPinPlain = respP;
+    hotel.respPin = await hashSecretAsync(respP);
+    hotel.mgmtPinPlain = mgmtP;
+    hotel.mgmtPin = await hashSecretAsync(mgmtP);
+
+    saveState();
+    updateTopbar();
+    closeModal('modal-hotel-mgmt');
+    showToast('تم حفظ شعار الفندق وأرقام PIN بنجاح');
+  }
+
   /* ================= MACHINE WORKSPACE ================= */
   function openMachineWorkspace() {
     document.getElementById('view-welcome').classList.add('hidden');
@@ -2300,25 +2846,40 @@
     if (!asset) return;
     currentHotelId = asset.hotelId;
 
-    // Populate hotel assets switcher
     const hotelAssets = state.assets.filter(a => a.hotelId === currentHotelId);
     const switcher = document.getElementById('machine-switcher');
     switcher.innerHTML = hotelAssets.map(a => `<option value="${a.id}">${a.name} (${a.code})</option>`).join('');
     switcher.value = asset.id;
 
-    // Role visibility rules
+    const isVisitor = currentRole === 'visitor';
     const isAdmin = currentRole === 'admin';
-    const isTechOrAdmin = currentRole === 'technician' || isAdmin;
+    const isHotelAdmin = currentRole === 'hotel_admin';
+    const canOperateMachine = currentRole === 'technician' || currentRole === 'responsible' || isHotelAdmin || isAdmin;
+    const canAddParts = isHotelAdmin || isAdmin;
 
     document.getElementById('btn-back-to-admin').classList.toggle('hidden', !isAdmin);
     document.getElementById('btn-show-qr-modal').classList.toggle('hidden', !isAdmin);
     document.getElementById('admin-machine-edit-bar').classList.toggle('hidden', !isAdmin);
-    document.getElementById('btn-add-part').classList.toggle('hidden', !isAdmin);
-    document.getElementById('machine-status-controls').classList.toggle('hidden', !isTechOrAdmin);
-    document.getElementById('add-log-box').classList.toggle('hidden', !isTechOrAdmin);
-    document.getElementById('custom-part-req-box').classList.toggle('hidden', currentRole === 'visitor');
+    document.getElementById('btn-add-part').classList.toggle('hidden', !canAddParts);
+    document.getElementById('machine-status-controls').classList.toggle('hidden', !canOperateMachine);
+    document.getElementById('add-log-box').classList.toggle('hidden', !canOperateMachine);
+    document.getElementById('add-comment-box').classList.toggle('hidden', isVisitor);
+    document.getElementById('custom-part-req-box').classList.toggle('hidden', isVisitor);
+
+    // Strictly hide Spare Parts & Maintenance Logs/Comments tabs for Visitor role
+    document.getElementById('mtab-btn-parts').classList.toggle('hidden', isVisitor);
+    document.getElementById('mtab-btn-logs').classList.toggle('hidden', isVisitor);
 
     renderMachineDetails(asset);
+
+    if (isVisitor) {
+      switchMachineTab('requests');
+    } else {
+      const activeTab = ['parts', 'requests', 'logs'].find(tab =>
+        !document.getElementById(`mtab-${tab}`).classList.contains('hidden')
+      ) || 'parts';
+      switchMachineTab(activeTab);
+    }
   }
 
   function switchCurrentAsset(assetId) {
@@ -2348,9 +2909,15 @@
     document.getElementById('machine-status-badge').outerHTML =
       getStatusBadgeHtml(asset.status).replace('class="badge', 'id="machine-status-badge" class="badge');
 
-    renderSpareParts(asset);
+    if (currentRole !== 'visitor') {
+      renderSpareParts(asset);
+      renderMachineLogsAndComments(asset);
+    } else {
+      document.getElementById('parts-grid').innerHTML = '';
+      document.getElementById('machine-logs-list').innerHTML = '';
+      document.getElementById('machine-comments-list').innerHTML = '';
+    }
     renderMachineRequests(asset);
-    renderMachineLogsAndComments(asset);
   }
 
   function updateMachineStatus(newStatus) {
@@ -2363,16 +2930,20 @@
   }
 
   function switchMachineTab(tab) {
-    ['parts', 'requests', 'logs'].forEach(t => {
-      document.getElementById(`mtab-${t}`).classList.toggle('hidden', t !== tab);
-      document.getElementById(`mtab-btn-${t}`).classList.toggle('active', t === tab);
+    if (currentRole === 'visitor' && (tab === 'parts' || tab === 'logs')) {
+      tab = 'requests';
+    }
+    ['parts', 'requests', 'logs'].forEach(tabKey => {
+      document.getElementById(`mtab-${tabKey}`).classList.toggle('hidden', tabKey !== tab);
+      document.getElementById(`mtab-btn-${tabKey}`).classList.toggle('active', tabKey === tab);
     });
   }
 
-  /* Spare Parts with Admin Image Editing */
+  /* Spare Parts */
   function renderSpareParts(asset) {
     const grid = document.getElementById('parts-grid');
     const isAdmin = currentRole === 'admin';
+    const isHotelAdmin = currentRole === 'hotel_admin';
     const canRequestPart = currentRole !== 'visitor';
 
     if (!asset.parts || asset.parts.length === 0) {
@@ -2401,6 +2972,9 @@
             <button class="btn btn-primary btn-sm btn-block" onclick="requestExistingPart('${p.id}')">
               ${t('requestPartBtn')}
             </button>
+          ` : ''}
+          ${isHotelAdmin ? `
+            <button class="btn btn-outline btn-sm btn-block" onclick="openPartModal('${p.id}')">🖼️ تعديل / صورة القطعة</button>
           ` : ''}
           ${isAdmin ? `
             <div style="display:flex;gap:6px;">
@@ -2433,6 +3007,7 @@
       document.getElementById('part-specs').value = '';
       document.getElementById('part-image-url').value = '';
     }
+    renderMiniPreview('part-image-url', 'prev-part-img', '🔩');
     openModal('modal-part');
   }
 
@@ -2464,6 +3039,7 @@
   }
 
   function deleteSparePart(partId) {
+    if (currentRole !== 'admin') return;
     const asset = state.assets.find(a => a.id === currentAssetId);
     if (!asset) return;
     asset.parts = asset.parts.filter(p => p.id !== partId);
@@ -2478,12 +3054,15 @@
     if (!part) return;
     const newId = 'REQ-' + Date.now();
     knownPendingRequestIds.add(newId);
+    const senderLabel = currentRole === 'technician'
+      ? 'فني الصيانة'
+      : (currentRole === 'responsible' ? 'مهندس الصيانة' : (currentRole === 'hotel_admin' ? 'إدارة الفندق' : 'الإدارة'));
     asset.requests.unshift({
       id: newId,
       type: 'part',
       title: `طلب قطعة غيار: ${part.name}`,
       detail: `رقم القطعة: ${part.partNumber} | المتوفر حالياً: ${part.stock}`,
-      sender: currentRole === 'technician' ? 'فني الصيانة' : (currentRole === 'responsible' ? 'مسؤول الفندق' : 'الإدارة'),
+      sender: senderLabel,
       date: new Date().toLocaleString('ar-EG'),
       status: 'pending'
     });
@@ -2526,12 +3105,15 @@
 
     const newId = 'REQ-' + Date.now();
     knownPendingRequestIds.add(newId);
+    const senderLabel = currentRole === 'technician'
+      ? 'فني الصيانة'
+      : (currentRole === 'responsible' ? 'مهندس الصيانة' : 'إدارة الفندق');
     asset.requests.unshift({
       id: newId,
       type: 'part',
       title: `طلب قطعة غيار خاصة: ${name}`,
       detail: note || 'طلب توفير قطعة غيار',
-      sender: currentRole === 'technician' ? 'فني الصيانة' : 'مسؤول الفندق',
+      sender: senderLabel,
       date: new Date().toLocaleString('ar-EG'),
       status: 'pending'
     });
@@ -2549,7 +3131,7 @@
     const pendingCount = reqs.filter(r => r.status === 'pending').length;
     document.getElementById('tab-req-count').textContent = pendingCount;
 
-    const canAccept = currentRole === 'technician' || currentRole === 'admin';
+    const canAccept = currentRole === 'technician' || currentRole === 'responsible' || currentRole === 'hotel_admin' || currentRole === 'admin';
     const isAdmin = currentRole === 'admin';
 
     if (reqs.length === 0) {
@@ -2588,6 +3170,7 @@
   }
 
   function deleteRequest(reqId) {
+    if (currentRole !== 'admin') return;
     const asset = state.assets.find(a => a.id === currentAssetId);
     if (!asset) return;
     asset.requests = asset.requests.filter(r => r.id !== reqId);
@@ -2598,7 +3181,7 @@
   /* Maintenance Logs & Comments */
   function addMaintenanceLog() {
     const asset = state.assets.find(a => a.id === currentAssetId);
-    const tech = document.getElementById('log-tech-name').value.trim() || 'فني الصيانة';
+    const tech = document.getElementById('log-tech-name').value.trim() || 'فني / مهندس الصيانة';
     const type = document.getElementById('log-type').value;
     const details = document.getElementById('log-details').value.trim();
     if (!details) { showToast(t('toastNeedLogDetails'), true); return; }
@@ -2617,6 +3200,7 @@
   }
 
   function addMachineComment() {
+    if (currentRole === 'visitor') return;
     const asset = state.assets.find(a => a.id === currentAssetId);
     const author = document.getElementById('comment-author').value.trim() || 'مستخدم';
     const text = document.getElementById('comment-text').value.trim();
@@ -2660,6 +3244,7 @@
   }
 
   function deleteLog(id) {
+    if (currentRole !== 'admin') return;
     const asset = state.assets.find(a => a.id === currentAssetId);
     asset.logs = asset.logs.filter(x => x.id !== id);
     saveState();
@@ -2667,6 +3252,7 @@
   }
 
   function deleteComment(id) {
+    if (currentRole !== 'admin') return;
     const asset = state.assets.find(a => a.id === currentAssetId);
     asset.comments = asset.comments.filter(x => x.id !== id);
     saveState();
@@ -2683,12 +3269,11 @@
 
     const html = `
       <div class="a4-paper" dir="${isLtr ? 'ltr' : 'rtl'}" style="text-align:${isLtr ? 'left' : 'right'};">
-        <!-- Header -->
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;">
           <div style="display:flex;align-items:center;gap:10px;">
             ${hotel.companyLogo ? `<img src="${hotel.companyLogo}" style="width:52px;height:52px;object-fit:contain;border-radius:8px;">` : ''}
             <div>
-              <div style="font-weight:900;font-size:1.05rem;">${hotel.companyName || 'مؤسسة الأفق الهندسية'}</div>
+              <div style="font-weight:900;font-size:1.1rem;">${hotel.companyName || 'شركة الوتين للصيانة'}</div>
               <div style="font-size:0.82rem;color:#475569;">${t('rptEngDept')}</div>
             </div>
           </div>
@@ -2703,7 +3288,6 @@
           <div style="font-size:0.8rem;color:#475569;">${t('rptRefNo')} ${refNo} | ${t('rptDate')} ${now.toLocaleDateString(currentLang === 'en' ? 'en-US' : 'ar-EG')} - ${now.toLocaleTimeString(currentLang === 'en' ? 'en-US' : 'ar-EG', {hour:'2-digit', minute:'2-digit'})}</div>
         </div>
 
-        <!-- Machine Specs Table -->
         <table class="a4-table" style="margin-bottom:16px;">
           <tr>
             <th style="width:20%;">${t('rptMachineName')}</th>
@@ -2725,7 +3309,6 @@
           </tr>
         </table>
 
-        <!-- Spare Parts -->
         <h4 style="font-size:0.95rem;font-weight:900;margin-top:12px;">${t('rptSec1')}</h4>
         <table class="a4-table" style="margin-bottom:16px;">
           <thead>
@@ -2748,7 +3331,6 @@
           </tbody>
         </table>
 
-        <!-- Maintenance Logs -->
         <h4 style="font-size:0.95rem;font-weight:900;">${t('rptSec2')}</h4>
         <table class="a4-table" style="margin-bottom:18px;">
           <thead>
@@ -2771,7 +3353,6 @@
           </tbody>
         </table>
 
-        <!-- Signatures -->
         <div style="display:flex;justify-content:space-between;margin-top:28px;padding-top:14px;border-top:1px dashed #94a3b8;font-size:0.85rem;">
           <div>${t('rptSignTech')}</div>
           <div>${t('rptSignResp')}</div>
@@ -2787,7 +3368,6 @@
     openModal('modal-report-preview');
   }
 
-  /* Hotel Overall Summary Report (For Hotel Responsible & Admin) */
   function openHotelSummaryReport() {
     const hotel = state.hotels.find(h => h.id === currentHotelId) || state.hotels[0];
     const hotelAssets = state.assets.filter(a => a.hotelId === hotel.id);
@@ -2805,7 +3385,7 @@
       <div class="a4-paper" dir="${isLtr ? 'ltr' : 'rtl'}" style="text-align:${isLtr ? 'left' : 'right'};">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;">
           <div>
-            <div style="font-weight:900;font-size:1.05rem;">${hotel.companyName || 'مؤسسة الأفق الهندسية'}</div>
+            <div style="font-weight:900;font-size:1.1rem;">${hotel.companyName || 'شركة الوتين للصيانة'}</div>
             <div style="font-size:0.82rem;color:#475569;">${t('rptSumSub')}</div>
           </div>
           <div style="text-align:${isLtr ? 'right' : 'left'};">
@@ -2819,7 +3399,6 @@
           <div style="font-size:0.8rem;color:#475569;">${t('rptRefNo')} ${refNo} | ${t('rptDate')} ${now.toLocaleDateString(currentLang === 'en' ? 'en-US' : 'ar-EG')}</div>
         </div>
 
-        <!-- Summary KPIs -->
         <table class="a4-table" style="margin-bottom:16px;text-align:center;">
           <thead>
             <tr>
@@ -2889,6 +3468,169 @@
     window.print();
   }
 
+  /* ================= ANNUAL EXCEL ARCHIVE PER HOTEL (COMPANY ADMIN ONLY) ================= */
+  function extractYearFromDateString(dateStr) {
+    const s = String(dateStr || '');
+    const m = s.match(/(20\d{2})/);
+    if (m) return m[1];
+    const arabicDigits = s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    const mAr = arabicDigits.match(/(20\d{2})/);
+    return mAr ? mAr[1] : '';
+  }
+
+  function buildStyledSheet(aoaRows, colWidths) {
+    const ws = XLSX.utils.aoa_to_sheet(aoaRows);
+    ws['!cols'] = colWidths.map(w => ({ wch: w }));
+    ws['!views'] = [{ rightToLeft: true }];
+    return ws;
+  }
+
+  function archiveHotelYearToExcel(hotelId) {
+    if (currentRole !== 'admin') return;
+    const hotel = state.hotels.find(h => h.id === hotelId);
+    if (!hotel) return;
+    const yearInput = document.getElementById('admin-archive-year');
+    const year = (yearInput && yearInput.value.trim()) || String(new Date().getFullYear());
+    const hotelAssets = state.assets.filter(a => a.hotelId === hotelId);
+
+    // Sheet 1: المعدات (Assets)
+    const assetsSheetRows = [
+      ['الفندق', 'المدينة', 'سنة الأرشفة', 'كود المعدة', 'اسم المعدة', 'الموديل', 'القسم / الموقع', 'الرقم التسلسلي (S/N)', 'القدرة / الكهرباء', 'الحالة الفنية الحالية', 'عدد قطع الغيار', 'عدد الصيانات بالسنة', 'عدد البلاغات بالسنة']
+    ];
+
+    // Sheet 2: قطع الغيار (Spare Parts)
+    const partsSheetRows = [
+      ['الفندق', 'كود المعدة', 'اسم المعدة', 'اسم قطعة الغيار', 'رقم القطعة (Part No.)', 'المواصفات الفنية', 'الرصيد المتوفر بالمخزن']
+    ];
+
+    // Sheet 3: سجل الصيانة (Maintenance Logs filtered by year)
+    const logsSheetRows = [
+      ['التاريخ', 'الفندق', 'كود المعدة', 'اسم المعدة', 'القسم', 'نوع الصيانة', 'الفني / المهندس المنفذ', 'تفاصيل الأعمال المنفذة']
+    ];
+
+    // Sheet 4: الطلبات والبلاغات (Requests filtered by year)
+    const requestsSheetRows = [
+      ['التاريخ والوقت', 'الفندق', 'كود المعدة', 'اسم المعدة', 'نوع الطلب', 'عنوان البلاغ / الطلب', 'التفاصيل والملاحظات', 'اسم المُبلّغ', 'حالة التنفيذ']
+    ];
+
+    hotelAssets.forEach(a => {
+      const yearLogs = (a.logs || []).filter(l => {
+        const y = extractYearFromDateString(l.date);
+        return !y || y === year;
+      });
+      const yearReqs = (a.requests || []).filter(r => {
+        const y = extractYearFromDateString(r.date);
+        return !y || y === year;
+      });
+
+      assetsSheetRows.push([
+        hotel.name,
+        hotel.city || '-',
+        year,
+        a.code,
+        a.name,
+        a.model || '-',
+        a.dept || '-',
+        a.serial || '-',
+        a.power || '-',
+        getStatusText(a.status),
+        (a.parts || []).length,
+        yearLogs.length,
+        yearReqs.length
+      ]);
+
+      (a.parts || []).forEach(p => {
+        partsSheetRows.push([
+          hotel.name,
+          a.code,
+          a.name,
+          p.name,
+          p.partNumber || '-',
+          p.specs || '-',
+          Number(p.stock || 0)
+        ]);
+      });
+
+      yearLogs.forEach(l => {
+        logsSheetRows.push([
+          l.date || '-',
+          hotel.name,
+          a.code,
+          a.name,
+          a.dept || '-',
+          l.type || '-',
+          l.tech || '-',
+          l.details || '-'
+        ]);
+      });
+
+      yearReqs.forEach(r => {
+        requestsSheetRows.push([
+          r.date || '-',
+          hotel.name,
+          a.code,
+          a.name,
+          r.type === 'part' ? 'طلب قطعة غيار' : 'بلاغ عطل / صيانة',
+          r.title || '-',
+          r.detail || '-',
+          r.sender || '-',
+          r.status === 'pending' ? 'قيد الانتظار' : 'تم التنفيذ'
+        ]);
+      });
+    });
+
+    if (partsSheetRows.length === 1) {
+      partsSheetRows.push([hotel.name, '-', 'لا توجد قطع غيار مسجلة', '-', '-', '-', 0]);
+    }
+    if (logsSheetRows.length === 1) {
+      logsSheetRows.push(['-', hotel.name, '-', `لا توجد سجلات صيانة مسجلة لسنة ${year}`, '-', '-', '-', '-']);
+    }
+    if (requestsSheetRows.length === 1) {
+      requestsSheetRows.push(['-', hotel.name, '-', `لا توجد طلبات أو بلاغات مسجلة لسنة ${year}`, '-', '-', '-', '-', '-']);
+    }
+
+    const safeHotelName = hotel.name.replace(/[^\u0600-\u06FFa-zA-Z0-9_-]+/g, '_');
+
+    if (typeof XLSX !== 'undefined') {
+      const wb = XLSX.utils.book_new();
+      wb.Workbook = { Views: [{ RTL: true }] };
+
+      XLSX.utils.book_append_sheet(wb, buildStyledSheet(assetsSheetRows, [22, 16, 12, 14, 26, 18, 22, 18, 18, 20, 14, 16, 16]), 'المعدات');
+      XLSX.utils.book_append_sheet(wb, buildStyledSheet(partsSheetRows, [22, 14, 26, 28, 18, 26, 18]), 'قطع الغيار');
+      XLSX.utils.book_append_sheet(wb, buildStyledSheet(logsSheetRows, [14, 22, 14, 26, 20, 22, 20, 45]), 'سجل الصيانة');
+      XLSX.utils.book_append_sheet(wb, buildStyledSheet(requestsSheetRows, [22, 22, 14, 26, 18, 28, 42, 18, 16]), 'الطلبات والبلاغات');
+
+      XLSX.writeFile(wb, `Archive_${safeHotelName}_${year}.xlsx`);
+      showToast(`تم تصدير ملف Excel منظم (4 جداول) لفندق (${hotel.name}) لسنة ${year} ✅`);
+    } else {
+      // Clean HTML-Excel (.xls) table fallback if offline
+      const makeHtmlTable = (title, rows) => {
+        const thead = `<tr>${rows[0].map(h => `<th style="background:#0f172a;color:#fff;padding:8px;border:1px solid #94a3b8;">${h}</th>`).join('')}</tr>`;
+        const tbody = rows.slice(1).map(r => `<tr>${r.map(c => `<td style="padding:6px 8px;border:1px solid #cbd5e1;">${c}</td>`).join('')}</tr>`).join('');
+        return `<h3 style="margin-top:18px;">${title}</h3><table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%;font-family:Cairo,Arial;"><thead>${thead}</thead><tbody>${tbody}</tbody></table>`;
+      };
+      const htmlDoc = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" dir="rtl">
+        <head><meta charset="UTF-8"></head>
+        <body>
+          <h2>أرشفة صيانة ${hotel.name} - سنة ${year}</h2>
+          ${makeHtmlTable('1. جدول المعدات', assetsSheetRows)}
+          ${makeHtmlTable('2. جدول قطع الغيار', partsSheetRows)}
+          ${makeHtmlTable('3. جدول سجل الصيانة', logsSheetRows)}
+          ${makeHtmlTable('4. جدول الطلبات والبلاغات', requestsSheetRows)}
+        </body></html>
+      `;
+      const blob = new Blob(['\uFEFF' + htmlDoc], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Archive_${safeHotelName}_${year}.xls`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`تم تصدير جداول Excel لفندق (${hotel.name}) لسنة ${year} ✅`);
+    }
+  }
+
   /* ================= ADMIN AUTH & CENTRAL DASHBOARD ================= */
   function openAdminLoginModal() {
     document.getElementById('admin-login-error').style.display = 'none';
@@ -2897,10 +3639,13 @@
     openModal('modal-admin-login');
   }
 
-  function verifyAdminLogin() {
+  async function verifyAdminLogin() {
     const email = document.getElementById('admin-login-email').value.trim();
     const pass = document.getElementById('admin-login-pass').value;
-    if (email.toLowerCase() === state.adminAuth.email.toLowerCase() && pass === state.adminAuth.password) {
+    const storedHash = state.adminAuth.passwordHash || state.adminAuth.password;
+    const passOk = await verifySecretMatch(pass, storedHash);
+
+    if (email.toLowerCase() === state.adminAuth.email.toLowerCase() && passOk) {
       closeModal('modal-admin-login');
       currentRole = 'admin';
       requestBrowserNotificationPermissionIfNeeded();
@@ -2917,13 +3662,11 @@
     document.getElementById('view-admin').classList.remove('hidden');
     updateTopbar();
 
-    // Update KPIs
     document.getElementById('kpi-hotels').textContent = state.hotels.length;
     document.getElementById('kpi-assets').textContent = state.assets.length;
     document.getElementById('kpi-issues').textContent = state.assets.filter(a => a.status !== 'operational').length;
     document.getElementById('kpi-pending').textContent = getPendingNotifications().length;
 
-    // Populate dropdowns
     const filterSel = document.getElementById('admin-hotel-filter');
     filterSel.innerHTML = `<option value="ALL">جميع الفنادق (${state.hotels.length})</option>` +
       state.hotels.map(h => `<option value="${h.id}">${h.name}</option>`).join('');
@@ -2934,8 +3677,10 @@
     brandSel.innerHTML = hotelOpts;
     secSel.innerHTML = hotelOpts;
 
+    document.getElementById('footer-after-preview').textContent = state.footerCompanyAfter || 'الوتين للصيانة';
+
     document.getElementById('sec-admin-email').value = state.adminAuth.email;
-    document.getElementById('sec-admin-pass').value = state.adminAuth.password;
+    document.getElementById('sec-admin-pass').value = '';
     document.getElementById('cloud-base-url').value = state.baseUrl || '';
     document.getElementById('firebase-config-input').value = state.firebaseConfig || '';
 
@@ -2945,9 +3690,9 @@
   }
 
   function switchAdminTab(tab) {
-    ['hotels', 'branding', 'security', 'cloud'].forEach(t => {
-      document.getElementById(`atab-${t}`).classList.toggle('hidden', t !== tab);
-      document.getElementById(`atab-btn-${t}`).classList.toggle('active', t === tab);
+    ['hotels', 'branding', 'security', 'cloud'].forEach(tabKey => {
+      document.getElementById(`atab-${tabKey}`).classList.toggle('hidden', tabKey !== tab);
+      document.getElementById(`atab-btn-${tabKey}`).classList.toggle('active', tabKey === tab);
     });
   }
 
@@ -2968,6 +3713,7 @@
               <div style="font-size:0.78rem;color:var(--text-muted);">عدد المعدات: ${assets.length}</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-emerald btn-sm" onclick="archiveHotelYearToExcel('${h.id}')">📥 أرشفة سنوية (Excel)</button>
               <button class="btn btn-amber btn-sm" onclick="currentHotelId='${h.id}';openHotelSummaryReport()">📊 تقرير الفندق</button>
               <button class="btn btn-primary btn-sm" onclick="openAddMachineModal('${h.id}')">➕ إضافة معدة</button>
               ${state.hotels.length > 1 ? `<button class="btn btn-red btn-sm" onclick="deleteHotel('${h.id}')">حذف الفندق</button>` : ''}
@@ -3017,6 +3763,7 @@
     document.getElementById('mach-serial').value = '';
     document.getElementById('mach-power').value = '';
     document.getElementById('mach-image-url').value = '';
+    renderMiniPreview('mach-image-url', 'prev-mach-img', '⚙️');
     openModal('modal-machine');
   }
 
@@ -3035,6 +3782,7 @@
     document.getElementById('mach-serial').value = asset.serial || '';
     document.getElementById('mach-power').value = asset.power || '';
     document.getElementById('mach-image-url').value = asset.image || '';
+    renderMiniPreview('mach-image-url', 'prev-mach-img', '⚙️');
     openModal('modal-machine');
   }
 
@@ -3115,24 +3863,32 @@
     openModal('modal-add-hotel');
   }
 
-  function createNewHotel() {
+  async function createNewHotel() {
     const name = document.getElementById('new-hotel-name').value.trim();
     const city = document.getElementById('new-hotel-city').value.trim();
-    const techPin = document.getElementById('new-hotel-tech-pin').value.trim() || '1111';
-    const respPin = document.getElementById('new-hotel-resp-pin').value.trim() || '2222';
+    const techPinPlain = document.getElementById('new-hotel-tech-pin').value.trim() || '1111';
+    const respPinPlain = document.getElementById('new-hotel-resp-pin').value.trim() || '2222';
+    const mgmtPinPlain = document.getElementById('new-hotel-mgmt-pin').value.trim() || '5555';
     if (!name) { showToast('يرجى إدخال اسم الفندق', true); return; }
+
+    const defaultCompName = state.hotels[0]?.companyName || 'شركة الوتين للصيانة';
+    const defaultCompLogo = state.hotels[0]?.companyLogo || '';
 
     state.hotels.push({
       id: 'HTL-' + Date.now(),
       name,
       city,
       hotelLogo: '',
-      companyName: 'مؤسسة الأفق الهندسية',
-      companyLogo: '',
+      companyName: defaultCompName,
+      companyLogo: defaultCompLogo,
       welcomeMsg: `مرحباً بكم في نظام الصيانة الهندسية — ${name}`,
       reportFooter: 'معتمد من قسم الصيانة الهندسية ومعدات المطابخ',
-      techPin,
-      respPin
+      techPin: await hashSecretAsync(techPinPlain),
+      techPinPlain,
+      respPin: await hashSecretAsync(respPinPlain),
+      respPinPlain,
+      mgmtPin: await hashSecretAsync(mgmtPinPlain),
+      mgmtPinPlain
     });
     saveState();
     closeModal('modal-add-hotel');
@@ -3181,40 +3937,74 @@
   }
 
   /* Branding, Security & Cloud Forms */
+  function syncFooterAfterFromCompany() {
+    const el = document.getElementById('brand-company-name');
+    const prev = document.getElementById('footer-after-preview');
+    if (el && prev) {
+      const val = el.value.trim();
+      const stripped = val.replace(/^شركة\s+/, '').trim();
+      prev.textContent = stripped || state.footerCompanyAfter || 'الوتين للصيانة';
+    }
+  }
+
   function loadHotelBrandingForm() {
     const hId = document.getElementById('brand-hotel-select').value;
     const h = state.hotels.find(x => x.id === hId);
     if (!h) return;
-    document.getElementById('brand-company-name').value = h.companyName || '';
+    document.getElementById('brand-company-name').value = h.companyName || 'شركة الوتين للصيانة';
     document.getElementById('brand-company-logo').value = h.companyLogo || '';
     document.getElementById('brand-hotel-name').value = h.name || '';
     document.getElementById('brand-hotel-city').value = h.city || '';
     document.getElementById('brand-hotel-logo').value = h.hotelLogo || '';
     document.getElementById('brand-report-footer').value = h.reportFooter || '';
     document.getElementById('brand-welcome-msg').value = h.welcomeMsg || '';
+    syncFooterAfterFromCompany();
+    renderMiniPreview('brand-company-logo', 'prev-company-logo', '🏢');
+    renderMiniPreview('brand-hotel-logo', 'prev-hotel-logo', '🏨');
   }
 
   function saveHotelBranding() {
     const hId = document.getElementById('brand-hotel-select').value;
     const h = state.hotels.find(x => x.id === hId);
     if (!h) return;
-    h.companyName = document.getElementById('brand-company-name').value.trim();
-    h.companyLogo = document.getElementById('brand-company-logo').value.trim();
+
+    const compName = document.getElementById('brand-company-name').value.trim() || 'شركة الوتين للصيانة';
+    const compLogo = document.getElementById('brand-company-logo').value.trim();
+    const applyAll = document.getElementById('brand-apply-all-hotels')?.checked;
+
+    const stripped = compName.replace(/^شركة\s+/, '').trim();
+    state.footerCompanyAfter = stripped || 'الوتين للصيانة';
+
+    if (applyAll) {
+      state.hotels.forEach(item => {
+        item.companyName = compName;
+        item.companyLogo = compLogo;
+      });
+    } else {
+      h.companyName = compName;
+      h.companyLogo = compLogo;
+    }
+
     h.name = document.getElementById('brand-hotel-name').value.trim() || h.name;
     h.city = document.getElementById('brand-hotel-city').value.trim();
     h.hotelLogo = document.getElementById('brand-hotel-logo').value.trim();
     h.reportFooter = document.getElementById('brand-report-footer').value.trim();
     h.welcomeMsg = document.getElementById('brand-welcome-msg').value.trim();
     saveState();
-    showToast('تم حفظ تخصيص الترحيب والطباعة للفندق');
+    updateTopbar();
+    showToast('تم حفظ هوية مالك الموقع وشركة الصيانة والفندق بنجاح');
   }
 
-  function saveAdminCredentials() {
+  async function saveAdminCredentials() {
     const email = document.getElementById('sec-admin-email').value.trim();
     const pass = document.getElementById('sec-admin-pass').value.trim();
-    if (!email || !pass) { showToast('يرجى إدخال البريد وكلمة المرور', true); return; }
+    if (!email) { showToast('يرجى إدخال البريد الإلكتروني للإدارة', true); return; }
     state.adminAuth.email = email;
-    state.adminAuth.password = pass;
+    if (pass) {
+      state.adminAuth.passwordHash = await hashSecretAsync(pass);
+      delete state.adminAuth.password;
+      document.getElementById('sec-admin-pass').value = '';
+    }
     saveState();
     showToast('تم تحديث بيانات دخول الإدارة بنجاح');
   }
@@ -3223,16 +4013,26 @@
     const hId = document.getElementById('sec-hotel-select').value;
     const h = state.hotels.find(x => x.id === hId);
     if (!h) return;
-    document.getElementById('sec-tech-pin').value = h.techPin || '1111';
-    document.getElementById('sec-resp-pin').value = h.respPin || '2222';
+    document.getElementById('sec-tech-pin').value = h.techPinPlain || '';
+    document.getElementById('sec-resp-pin').value = h.respPinPlain || '';
+    document.getElementById('sec-mgmt-pin').value = h.mgmtPinPlain || '';
   }
 
-  function saveHotelPins() {
+  async function saveHotelPins() {
     const hId = document.getElementById('sec-hotel-select').value;
     const h = state.hotels.find(x => x.id === hId);
     if (!h) return;
-    h.techPin = document.getElementById('sec-tech-pin').value.trim() || '1111';
-    h.respPin = document.getElementById('sec-resp-pin').value.trim() || '2222';
+    const techP = document.getElementById('sec-tech-pin').value.trim() || h.techPinPlain || '1111';
+    const respP = document.getElementById('sec-resp-pin').value.trim() || h.respPinPlain || '2222';
+    const mgmtP = document.getElementById('sec-mgmt-pin').value.trim() || h.mgmtPinPlain || '5555';
+
+    h.techPinPlain = techP;
+    h.techPin = await hashSecretAsync(techP);
+    h.respPinPlain = respP;
+    h.respPin = await hashSecretAsync(respP);
+    h.mgmtPinPlain = mgmtP;
+    h.mgmtPin = await hashSecretAsync(mgmtP);
+
     saveState();
     showToast('تم حفظ الأرقام السرية للفندق');
   }
@@ -3246,7 +4046,9 @@
   function copyDirectAdminLink() {
     const base = (state.baseUrl || window.location.href.split('?')[0]).replace(/\/$/, '');
     const link = `${base}?admin=1`;
-    navigator.clipboard?.writeText(link);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).catch(() => {});
+    }
     showToast('تم نسخ رابط الإدارة: ' + link);
   }
 
@@ -3272,6 +4074,9 @@
       'فريزر أرضي تجميد', 'ثلاجة تبريد 4 أبواب', 'عجانة مخبز 60 لتر', 'مربع أرز بخاري',
       'ماكينة ثلج 250 كجم', 'غسالة ملابس صناعية'
     ];
+    const compName = state.hotels[0]?.companyName || 'شركة الوتين للصيانة';
+    const compLogo = state.hotels[0]?.companyLogo || '';
+
     for (let i = 1; i <= 10; i++) {
       const hId = 'HTL-SEED-' + i;
       if (!state.hotels.some(h => h.id === hId)) {
@@ -3280,12 +4085,16 @@
           name: `فندق مجموعة الحرم ${i}`,
           city: 'مكة المكرمة',
           hotelLogo: '',
-          companyName: 'مؤسسة الأفق الهندسية',
-          companyLogo: '',
+          companyName: compName,
+          companyLogo: compLogo,
           welcomeMsg: `بوابة الصيانة الذكية — فندق مجموعة الحرم ${i}`,
           reportFooter: 'معتمد من قسم الصيانة الهندسية',
-          techPin: '1111',
-          respPin: '2222'
+          techPin: hashSecretSyncFallback('1111'),
+          techPinPlain: '1111',
+          respPin: hashSecretSyncFallback('2222'),
+          respPinPlain: '2222',
+          mgmtPin: hashSecretSyncFallback('5555'),
+          mgmtPinPlain: '5555'
         });
       }
       for (let j = 1; j <= 10; j++) {
@@ -3316,11 +4125,16 @@
   }
 
   /* URL Query Params Handler (?admin=1 or ?hotel=...&asset=...) */
-  window.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('DOMContentLoaded', async () => {
+    setupPwaManifestAndServiceWorker();
+    state = await normalizeSecretsInState(state);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+
     const params = new URLSearchParams(window.location.search);
     if (params.get('hotel')) currentHotelId = params.get('hotel');
     if (params.get('asset')) currentAssetId = params.get('asset');
 
+    renderFooterTexts();
     checkAndAlertNewRequestsForStaff();
     initWelcomePortal();
     connectFirestoreSync(state.firebaseConfig);
