@@ -522,18 +522,17 @@
           <div id="lbl-app-company-owner" style="font-size:0.8rem;color:#38bdf8;font-weight:800;">مالك الموقع وشركة الصيانة</div>
           <h1 id="app-login-company-name" class="company-hero-title" style="font-size:1.65rem;margin-top:2px;">شركة الوتين للصيانة</h1>
           <p id="lbl-app-login-sub" style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">
-            تسجيل دخول الموظفين والمهندسين وإدارة الفنادق والشركة (يُحفظ تلقائياً مع دعم الإشعارات الفورية)
+            تسجيل دخول الموظفين والمهندسين وإدارة الفنادق (يُحفظ تلقائياً مع دعم الإشعارات الفورية)
           </p>
         </div>
 
-        <!-- Role Selector (Technician, Engineer, Hotel Admin, Company Admin) -->
+        <!-- Role Selector (Technician, Engineer, Hotel Admin ONLY) -->
         <div style="margin-bottom: 14px;">
           <label id="lbl-app-role-select">اختر الصلاحية:</label>
-          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
             <button type="button" id="app-role-btn-technician" class="btn btn-primary btn-sm" onclick="selectAppLoginRole('technician')">🔧 فني</button>
             <button type="button" id="app-role-btn-responsible" class="btn btn-outline btn-sm" onclick="selectAppLoginRole('responsible')">👷‍♂️ مهندس</button>
             <button type="button" id="app-role-btn-hotel_admin" class="btn btn-outline btn-sm" onclick="selectAppLoginRole('hotel_admin')">🏨 فندق</button>
-            <button type="button" id="app-role-btn-admin" class="btn btn-outline btn-sm" onclick="selectAppLoginRole('admin')">👑 شركة</button>
           </div>
         </div>
 
@@ -559,18 +558,6 @@
           </div>
         </div>
 
-        <!-- Company Admin Credentials Input (when Company Admin selected) -->
-        <div id="app-company-fields-box" class="hidden">
-          <div style="margin-bottom: 12px;">
-            <label id="lbl-app-admin-email">البريد الإلكتروني لإدارة الشركة:</label>
-            <input type="email" id="app-admin-email-input" placeholder="mohamedalsherpiny77a@gmail.com">
-          </div>
-          <div style="margin-bottom: 14px;">
-            <label id="lbl-app-admin-pass">كلمة مرور إدارة الشركة:</label>
-            <input type="password" id="app-admin-pass-input" placeholder="••••••••" onkeydown="if(event.key==='Enter') submitAppLogin()">
-          </div>
-        </div>
-
         <!-- Remember / Keep Logged In Checkbox -->
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;background:#0b1220;padding:10px 12px;border-radius:11px;border:1px solid var(--border-color);">
           <label style="display:inline-flex;align-items:center;gap:8px;margin:0;cursor:pointer;color:#e2e8f0;font-size:0.85rem;">
@@ -590,7 +577,7 @@
 
         <div style="margin-top:12px;text-align:center;">
           <button type="button" id="btn-open-qr-portal-from-app" class="btn btn-outline btn-sm" onclick="openQrWelcomeFromApp()">
-            📷 فتح بوابة الزائر / مسح الباركود (QR)
+            📷 مسح باركود المعدة (QR) للزائر
           </button>
         </div>
       </div>
@@ -662,13 +649,16 @@
           <span id="welcome-asset-status-badge" class="badge badge-operational">● تعمل</span>
         </div>
 
-        <!-- Role 1: Visitor / Kitchen Staff (Direct Entry - No PIN) -->
+        <!-- Role 1: Visitor / Kitchen Staff (Strictly via Scanned Machine QR Only) -->
         <div style="margin-bottom: 18px;">
-          <button class="btn btn-emerald btn-block" style="padding: 14px; font-size: 1rem;" onclick="enterAsVisitor()">
-            <span id="visitor-btn-title">👤 دخول الزائر / موظف المطبخ</span>
+          <div id="visitor-qr-lock-notice" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); color: #fbbf24; border-radius: 11px; padding: 10px 12px; font-size: 0.82rem; font-weight: 700; margin-bottom: 10px; text-align: center;">
+            📷 دخول الزائر متاح فقط عبر مسح باركود المعدة (QR) — لا يُسمح بتحديد المعدات أو الفنادق يدوياً للزائر.
+          </div>
+          <button id="btn-enter-visitor" class="btn btn-emerald btn-block" style="padding: 14px; font-size: 1rem;" onclick="enterAsVisitor()">
+            <span id="visitor-btn-title">👤 دخول الزائر / موظف المطبخ (عبر باركود المعدة)</span>
           </button>
           <div id="visitor-btn-sub" style="text-align: center; font-size: 0.78rem; color: var(--text-muted); margin-top: 6px;">
-            دخول فوري بدون رقم سري • عرض حالة المعدة وإرسال طلب صيانة فقط
+            دخول فوري بدون رقم سري عبر باركود المعدة الممسوح فقط • عرض حالة المعدة وإرسال طلب صيانة فقط
           </div>
         </div>
 
@@ -924,7 +914,6 @@
         <div class="card" style="max-width:760px;">
           <h3 style="font-size:1.05rem;font-weight:800;margin-bottom:12px;">تخصيص هوية مالك الموقع وشركة الصيانة والفنادق والهامش</h3>
 
-          <!-- Global / Per-Hotel Company Owner Branding -->
           <div style="background:#0f172a;border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:14px;margin-bottom:14px;">
             <div style="font-size:0.92rem;font-weight:900;color:#38bdf8;margin-bottom:10px;">🏢 هوية مالك الموقع وشركة الصيانة</div>
             <div class="grid-2" style="margin-bottom:10px;">
@@ -1501,21 +1490,20 @@
       pwaEnableNotifBtn: '🔔 تفعيل إشعارات الهاتف والصوت الآن',
       pwaCloseBtn: 'حسناً',
       appCompanyOwner: 'مالك الموقع وشركة الصيانة',
-      appLoginSub: 'تسجيل دخول الموظفين والمهندسين وإدارة الفنادق والشركة (يُحفظ تلقائياً مع دعم الإشعارات الفورية)',
+      appLoginSub: 'تسجيل دخول الموظفين والمهندسين وإدارة الفنادق (يُحفظ تلقائياً مع دعم الإشعارات الفورية)',
       appRoleSelect: 'اختر الصلاحية:',
       appRoleTech: '🔧 فني',
       appRoleResp: '👷‍♂️ مهندس',
       appRoleHotelAdmin: '🏨 فندق',
-      appRoleCompanyAdmin: '👑 شركة',
+      visitorQrRequiredError: 'دخول الزائر متاح فقط عبر مسح باركود معدة محددة (QR).',
+      visitorQrLockedNotice: '📷 دخول الزائر متاح فقط عبر مسح باركود المعدة (QR) — لا يُسمح بتحديد المعدات أو الفنادق يدوياً للزائر.',
       appHotelCodeLabel: 'رقم / كود الفندق:',
       appHotelResolvedLabel: 'الفندق المطابق:',
       appPinLabel: 'الرقم السري للفندق (PIN):',
-      appAdminEmailLabel: 'البريد الإلكتروني لإدارة الشركة:',
-      appAdminPassLabel: 'كلمة مرور إدارة الشركة:',
       appRememberLabel: 'البقاء مسجلاً للدخول تلقائياً عند إعادة فتح التطبيق',
       appLoginBtn: '🔐 دخول التطبيق',
-      appQrPortalBtn: '📷 فتح بوابة الزائر / مسح الباركود (QR)',
-      appLoginError: 'رقم الفندق أو الرقم السري / بيانات الدخول غير صحيحة.',
+      appQrPortalBtn: '📷 مسح باركود المعدة (QR) للزائر',
+      appLoginError: 'رقم الفندق أو الرقم السري غير صحيح.',
       hotelNotFound: 'رقم الفندق غير مسجل',
       welcomeCompany: 'مالك الموقع وشركة الصيانة',
       welcomeHotel: 'الفندق الحالي:',
@@ -1525,8 +1513,8 @@
       deptPrefix: 'القسم:',
       noAssets: 'لا توجد معدات مسجلة',
       noAssetSelected: 'لا توجد معدة محددة',
-      visitorTitle: '👤 دخول الزائر / موظف المطبخ',
-      visitorSub: 'دخول فوري بدون رقم سري • عرض حالة المعدة وإرسال طلب صيانة فقط',
+      visitorTitle: '👤 دخول الزائر / موظف المطبخ (عبر باركود المعدة)',
+      visitorSub: 'دخول فوري بدون رقم سري عبر باركود المعدة الممسوح فقط • عرض حالة المعدة وإرسال طلب صيانة فقط',
       staffHeading: '🔐 دخول الفني، المهندس، وإدارة الفندق',
       selectRole: 'اختر الصلاحية:',
       techBtn: '🔧 الفني',
@@ -1671,21 +1659,20 @@
       pwaEnableNotifBtn: '🔔 Enable Phone Notifications & Sound Now',
       pwaCloseBtn: 'Got it',
       appCompanyOwner: 'Site Owner & Maintenance Company',
-      appLoginSub: 'Staff, Engineer, Hotel Admin & Company Admin login (persisted automatically with instant alerts)',
+      appLoginSub: 'Staff, Engineer & Hotel Admin login (persisted automatically with instant alerts)',
       appRoleSelect: 'Select Role:',
       appRoleTech: '🔧 Tech',
       appRoleResp: '👷‍♂️ Eng',
       appRoleHotelAdmin: '🏨 Hotel',
-      appRoleCompanyAdmin: '👑 Admin',
+      visitorQrRequiredError: 'Visitor access is allowed only by scanning a specific machine QR code.',
+      visitorQrLockedNotice: '📷 Visitor access is allowed only via a scanned machine QR code — manual asset or hotel selection is disabled for visitors.',
       appHotelCodeLabel: 'Hotel Number / Code:',
       appHotelResolvedLabel: 'Matched Hotel:',
       appPinLabel: 'Hotel PIN:',
-      appAdminEmailLabel: 'Company Admin Email:',
-      appAdminPassLabel: 'Company Admin Password:',
       appRememberLabel: 'Stay signed in automatically when reopening the app',
       appLoginBtn: '🔐 Login to App',
-      appQrPortalBtn: '📷 Open Visitor / QR Scan Portal',
-      appLoginError: 'Invalid hotel number, PIN, or admin credentials.',
+      appQrPortalBtn: '📷 Scan Machine QR (Visitor)',
+      appLoginError: 'Invalid hotel number or PIN.',
       hotelNotFound: 'Hotel code not found',
       welcomeCompany: 'Site Owner & Maintenance Company',
       welcomeHotel: 'Current Hotel:',
@@ -1695,8 +1682,8 @@
       deptPrefix: 'Dept:',
       noAssets: 'No registered assets',
       noAssetSelected: 'No asset selected',
-      visitorTitle: '👤 Visitor / Kitchen Staff Login',
-      visitorSub: 'Instant access without PIN • View asset status & submit maintenance request only',
+      visitorTitle: '👤 Visitor / Kitchen Staff Login (Via Machine QR)',
+      visitorSub: 'Instant access without PIN via scanned machine QR only • View asset status & submit maintenance request only',
       staffHeading: '🔐 Technician, Engineer & Hotel Admin Login',
       selectRole: 'Select Role:',
       techBtn: '🔧 Technician',
@@ -1841,21 +1828,20 @@
       pwaEnableNotifBtn: '🔔 فون نوٹیفکیشن اور آواز ابھی فعال کریں',
       pwaCloseBtn: 'ٹھیک ہے',
       appCompanyOwner: 'سائٹ مالک اور مینٹیننس کمپنی',
-      appLoginSub: 'اسٹاف، انجینئر، ہوٹل ایڈمن اور کمپنی ایڈمن لاگ ان (فوری الرٹس کے ساتھ محفوظ رہتا ہے)',
+      appLoginSub: 'اسٹاف، انجینئر اور ہوٹل ایڈمن لاگ ان (فوری الرٹس کے ساتھ محفوظ رہتا ہے)',
       appRoleSelect: 'کردار منتخب کریں:',
       appRoleTech: '🔧 ٹیکنیشن',
       appRoleResp: '👷‍♂️ انجینئر',
       appRoleHotelAdmin: '🏨 ہوٹل',
-      appRoleCompanyAdmin: '👑 کمپنی',
+      visitorQrRequiredError: 'وزیٹر کا داخلہ صرف مخصوص مشین کا QR کوڈ اسکین کرنے پر ممکن ہے۔',
+      visitorQrLockedNotice: '📷 وزیٹر کا داخلہ صرف مشین کا QR کوڈ اسکین کرنے پر ممکن ہے — وزیٹر کے لیے دستی انتخاب بند ہے۔',
       appHotelCodeLabel: 'ہوٹل نمبر / کوڈ:',
       appHotelResolvedLabel: 'متعلقہ ہوٹل:',
       appPinLabel: 'ہوٹل پن (PIN):',
-      appAdminEmailLabel: 'کمپنی ایڈمن ای میل:',
-      appAdminPassLabel: 'کمپنی ایڈمن پاس ورڈ:',
       appRememberLabel: 'ایپ دوبارہ کھولنے پر خودکار لاگ ان رہیں',
       appLoginBtn: '🔐 ایپ میں داخل ہوں',
-      appQrPortalBtn: '📷 وزیٹر / QR اسکین پورٹل کھولیں',
-      appLoginError: 'ہوٹل نمبر، پن یا لاگ ان کی تفصیلات درست نہیں ہیں۔',
+      appQrPortalBtn: '📷 وزیٹر کے لیے مشین QR اسکین کریں',
+      appLoginError: 'ہوٹل نمبر یا پن کوڈ درست نہیں ہے۔',
       hotelNotFound: 'ہوٹل کوڈ درج نہیں ہے',
       welcomeCompany: 'سائٹ مالک اور مینٹیننس کمپنی',
       welcomeHotel: 'موجودہ ہوٹل:',
@@ -1865,8 +1851,8 @@
       deptPrefix: 'شعبہ:',
       noAssets: 'کوئی آلہ درج نہیں ہے',
       noAssetSelected: 'کوئی آلہ منتخب نہیں ہے',
-      visitorTitle: '👤 وزیٹر / کچن اسٹاف لاگ ان',
-      visitorSub: 'پن کے بغیر فوری رسائی • آلہ کی حالت دیکھیں اور صرف مینٹیننس درخواست بھیجیں',
+      visitorTitle: '👤 وزیٹر / کچن اسٹاف لاگ ان (مشین QR کے ذریعے)',
+      visitorSub: 'پن کے بغیر صرف اسکین شدہ مشین QR سے فوری رسائی • آلہ کی حالت دیکھیں اور صرف مینٹیننس درخواست بھیجیں',
       staffHeading: '🔐 ٹیکنیشن، انجینئر اور ہوٹل ایڈمن لاگ ان',
       selectRole: 'کردار منتخب کریں:',
       techBtn: '🔧 ٹیکنیشن',
@@ -2002,6 +1988,7 @@
 
   let currentLang = localStorage.getItem(LANG_STORAGE_KEY) || 'ar';
   if (!I18N[currentLang]) currentLang = 'ar';
+  let visitorQrScannedAssetId = '';
 
   function t(key) {
     return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ar[key] || key;
@@ -2050,12 +2037,10 @@
     setText('app-role-btn-technician', t('appRoleTech'));
     setText('app-role-btn-responsible', t('appRoleResp'));
     setText('app-role-btn-hotel_admin', t('appRoleHotelAdmin'));
-    setText('app-role-btn-admin', t('appRoleCompanyAdmin'));
+    setText('visitor-qr-lock-notice', t('visitorQrLockedNotice'));
     setText('lbl-app-hotel-code', t('appHotelCodeLabel'));
     setText('lbl-app-hotel-resolved', t('appHotelResolvedLabel'));
     setText('lbl-app-pin', t('appPinLabel'));
-    setText('lbl-app-admin-email', t('appAdminEmailLabel'));
-    setText('lbl-app-admin-pass', t('appAdminPassLabel'));
     setText('lbl-app-remember', t('appRememberLabel'));
     setText('btn-app-login-submit', t('appLoginBtn'));
     setText('btn-open-qr-portal-from-app', t('appQrPortalBtn'));
@@ -2828,19 +2813,17 @@
     if (!codeInput.value.trim() && primaryHotel) {
       codeInput.value = primaryHotel.hotelCode || primaryHotel.id;
     }
-    selectAppLoginRole(selectedAppRole);
+    selectAppLoginRole(selectedAppRole === 'admin' ? 'technician' : selectedAppRole);
     onAppHotelCodeInput();
   }
 
   function selectAppLoginRole(role) {
-    selectedAppRole = role;
-    ['technician', 'responsible', 'hotel_admin', 'admin'].forEach(r => {
+    selectedAppRole = role === 'admin' ? 'technician' : role;
+    ['technician', 'responsible', 'hotel_admin'].forEach(r => {
       const btn = document.getElementById('app-role-btn-' + r);
-      if (btn) btn.className = r === role ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      if (btn) btn.className = r === selectedAppRole ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
     });
-    const isCompAdmin = role === 'admin';
-    document.getElementById('app-hotel-fields-box').classList.toggle('hidden', isCompAdmin);
-    document.getElementById('app-company-fields-box').classList.toggle('hidden', !isCompAdmin);
+    document.getElementById('app-hotel-fields-box').classList.remove('hidden');
     document.getElementById('app-login-error').style.display = 'none';
   }
 
@@ -2861,23 +2844,6 @@
   async function submitAppLogin() {
     const errEl = document.getElementById('app-login-error');
     const remember = document.getElementById('app-remember-me')?.checked;
-
-    if (selectedAppRole === 'admin') {
-      const email = document.getElementById('app-admin-email-input').value.trim();
-      const pass = document.getElementById('app-admin-pass-input').value;
-      const storedHash = state.adminAuth.passwordHash || state.adminAuth.password;
-      const passOk = await verifySecretMatch(pass, storedHash);
-      if (email.toLowerCase() === state.adminAuth.email.toLowerCase() && passOk) {
-        errEl.style.display = 'none';
-        currentRole = 'admin';
-        if (remember) savePersistentSession('admin', currentHotelId, currentAssetId);
-        requestBrowserNotificationPermissionIfNeeded();
-        showAdminDashboard();
-      } else {
-        errEl.style.display = 'block';
-      }
-      return;
-    }
 
     const hotel = findHotelByCodeOrId(document.getElementById('app-hotel-code-input').value);
     const pin = document.getElementById('app-hotel-pin-input').value.trim();
@@ -2997,6 +2963,19 @@
       imgEl.classList.add('hidden');
       emojiEl.classList.remove('hidden');
     }
+    syncVisitorQrAccessState();
+  }
+
+  function syncVisitorQrAccessState() {
+    const visitorBtn = document.getElementById('btn-enter-visitor');
+    const hasScannedMachineQr = Boolean(
+      visitorQrScannedAssetId && state.assets.some(a => a.id === visitorQrScannedAssetId)
+    );
+    if (visitorBtn) {
+      visitorBtn.disabled = !hasScannedMachineQr;
+      visitorBtn.style.opacity = hasScannedMachineQr ? '1' : '0.5';
+      visitorBtn.style.cursor = hasScannedMachineQr ? 'pointer' : 'not-allowed';
+    }
   }
 
   function selectPinRole(role) {
@@ -3008,7 +2987,15 @@
   }
 
   function enterAsVisitor() {
-    if (!currentAssetId) { showToast(t('noAssetSelected'), true); return; }
+    const scannedAsset = visitorQrScannedAssetId
+      ? state.assets.find(a => a.id === visitorQrScannedAssetId)
+      : null;
+    if (!scannedAsset) {
+      showToast(t('visitorQrRequiredError'), true);
+      return;
+    }
+    currentHotelId = scannedAsset.hotelId;
+    currentAssetId = scannedAsset.id;
     currentRole = 'visitor';
     openMachineWorkspace();
   }
@@ -3251,6 +3238,8 @@
     const canOperateMachine = currentRole === 'technician' || currentRole === 'responsible' || isHotelAdmin || isAdmin;
     const canAddParts = isHotelAdmin || isAdmin;
 
+    switcher.classList.toggle('hidden', isVisitor);
+    document.getElementById('btn-print-machine-report').classList.toggle('hidden', isVisitor);
     document.getElementById('btn-back-to-admin').classList.toggle('hidden', !isAdmin);
     document.getElementById('btn-show-qr-modal').classList.toggle('hidden', !isAdmin);
     document.getElementById('admin-machine-edit-bar').classList.toggle('hidden', !isAdmin);
@@ -3277,6 +3266,7 @@
   }
 
   function switchCurrentAsset(assetId) {
+    if (currentRole === 'visitor') return;
     currentAssetId = assetId;
     openMachineWorkspace();
   }
@@ -4504,7 +4494,12 @@
 
     const params = new URLSearchParams(window.location.search);
     if (params.get('hotel')) currentHotelId = params.get('hotel');
-    if (params.get('asset')) currentAssetId = params.get('asset');
+    if (params.get('asset')) {
+      currentAssetId = params.get('asset');
+      if (state.assets.some(a => a.id === currentAssetId)) {
+        visitorQrScannedAssetId = currentAssetId;
+      }
+    }
 
     renderFooterTexts();
     connectFirestoreSync(state.firebaseConfig);
