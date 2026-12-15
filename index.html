@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0f172a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -35,7 +35,7 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
-    font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+    font-family: 'Cairo', 'Noto Nastaliq Urdu', system-ui, -apple-system, sans-serif;
   }
 
   body {
@@ -45,6 +45,36 @@
     display: flex;
     flex-direction: column;
     line-height: 1.6;
+  }
+
+  /* Direction & Alignment Adjustments for LTR (English) */
+  html[dir="ltr"] .brand-box > div:last-child,
+  html[dir="ltr"] #view-welcome .card > div:first-child > div:last-child,
+  html[dir="ltr"] #view-welcome > div > div[style*="text-align:right"],
+  html[dir="ltr"] .btn-block[style*="justify-content:space-between"] > div:first-child {
+    text-align: left !important;
+  }
+  html[dir="ltr"] .bell-dropdown {
+    left: auto;
+    right: 0;
+  }
+  html[dir="ltr"] .bell-badge {
+    left: auto;
+    right: -5px;
+  }
+  html[dir="ltr"] .toast {
+    right: auto;
+    left: 20px;
+  }
+  html[dir="ltr"] .a4-paper,
+  html[dir="ltr"] .a4-paper .a4-table th,
+  html[dir="ltr"] .a4-paper .a4-table td {
+    direction: ltr !important;
+    text-align: left !important;
+  }
+  html[dir="ltr"] .a4-paper .a4-table th[style*="text-align:center"],
+  html[dir="ltr"] .a4-paper .a4-table td[style*="text-align:center"] {
+    text-align: center !important;
   }
 
   /* Scrollbar */
@@ -130,6 +160,31 @@
   .badge-operational { background: var(--emerald-bg); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
   .badge-maintenance { background: var(--amber-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
   .badge-broken { background: var(--red-bg); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+
+  /* Language Switcher on Welcome Portal */
+  .lang-switcher {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .lang-btn {
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    cursor: pointer;
+    border: 1px solid var(--border-color);
+    background: #0f172a;
+    color: var(--text-muted);
+    transition: 0.18s;
+  }
+  .lang-btn.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
 
   /* Header Bar */
   .topbar {
@@ -424,14 +479,14 @@
           </button>
           <div id="bell-dropdown-menu" class="bell-dropdown hidden">
             <div style="padding:12px 14px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center;">
-              <strong style="font-size:0.9rem;">🔔 طلبات الصيانة وقطع الغيار</strong>
+              <strong id="bell-header-title" style="font-size:0.9rem;">🔔 طلبات الصيانة وقطع الغيار</strong>
               <span id="bell-subtitle" style="font-size:0.76rem;color:var(--text-muted);">المعلقة</span>
             </div>
             <div id="bell-items-list" style="max-height:310px;overflow-y:auto;padding:8px;"></div>
           </div>
         </div>
 
-        <button class="btn btn-outline btn-sm" onclick="goToWelcomePortal()">🚪 خروج / تبديل الدور</button>
+        <button id="btn-logout-role" class="btn btn-outline btn-sm" onclick="goToWelcomePortal()">🚪 خروج / تبديل الدور</button>
       </div>
     </div>
   </header>
@@ -442,6 +497,13 @@
     <!-- 1. CLEAN QR WELCOME PORTAL (NO ADMIN BUTTON HERE, NO PIN HINTS) -->
     <section id="view-welcome" style="max-width:540px;margin:24px auto;">
       <div class="card" style="text-align:center;padding:26px 20px;">
+        <!-- Language Switcher on Welcome Page (Arabic / English / Urdu) -->
+        <div class="lang-switcher" role="group" aria-label="Language switcher">
+          <button type="button" id="lang-btn-ar" class="lang-btn active" onclick="setAppLanguage('ar')">العربية</button>
+          <button type="button" id="lang-btn-en" class="lang-btn" onclick="setAppLanguage('en')">English</button>
+          <button type="button" id="lang-btn-ur" class="lang-btn" onclick="setAppLanguage('ur')">اردو</button>
+        </div>
+
         <!-- Company & Hotel Identity -->
         <div style="display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:14px;">
           <div id="welcome-company-logo" class="logo-avatar" style="width:52px;height:52px;">شركة</div>
@@ -460,11 +522,11 @@
         <div style="background:#0f172a;border:1px solid var(--border-color);border-radius:14px;padding:12px;margin-bottom:18px;text-align:right;">
           <div class="grid-2" style="gap:10px;">
             <div>
-              <label style="font-size:0.78rem;">الفندق الحالي:</label>
+              <label id="lbl-welcome-hotel" style="font-size:0.78rem;">الفندق الحالي:</label>
               <select id="welcome-hotel-select" onchange="onWelcomeHotelChange()"></select>
             </div>
             <div>
-              <label style="font-size:0.78rem;">المعدة الممسوحة (QR):</label>
+              <label id="lbl-welcome-asset" style="font-size:0.78rem;">المعدة الممسوحة (QR):</label>
               <select id="welcome-asset-select" onchange="onWelcomeAssetChange()"></select>
             </div>
           </div>
@@ -475,21 +537,21 @@
         </div>
 
         <!-- Option 1: Visitor / Kitchen Staff -->
-        <button onclick="enterAsVisitor()" class="btn btn-emerald btn-block" style="padding:15px;font-size:1.02rem;justify-content:space-between;margin-bottom:18px;border-radius:14px;">
+        <button id="btn-enter-visitor" onclick="enterAsVisitor()" class="btn btn-emerald btn-block" style="padding:15px;font-size:1.02rem;justify-content:space-between;margin-bottom:18px;border-radius:14px;">
           <div style="text-align:right;">
-            <div style="font-weight:900;">دخول الزائر / موظف المطبخ</div>
-            <div style="font-size:0.78rem;font-weight:600;opacity:0.92;">دخول فوري بدون رقم سري • عرض الحالة، إبلاغ عطل، وطباعة التقرير</div>
+            <div id="visitor-btn-title" style="font-weight:900;">دخول الزائر / موظف المطبخ</div>
+            <div id="visitor-btn-sub" style="font-size:0.78rem;font-weight:600;opacity:0.92;">دخول فوري بدون رقم سري • عرض الحالة، إبلاغ عطل، وطباعة التقرير</div>
           </div>
           <span style="font-size:1.5rem;">👤</span>
         </button>
 
         <!-- Option 2: Technician & Hotel Responsible PIN Login (NO PIN HINTS DISPLAYED) -->
         <div style="background:#0f172a;border:1px solid var(--border-color);border-radius:14px;padding:16px;text-align:right;">
-          <div style="font-weight:800;font-size:0.95rem;margin-bottom:10px;text-align:center;color:#e2e8f0;">
+          <div id="staff-login-heading" style="font-weight:800;font-size:0.95rem;margin-bottom:10px;text-align:center;color:#e2e8f0;">
             دخول الفني ومسؤول الفندق
           </div>
 
-          <label>اختر الصلاحية:</label>
+          <label id="lbl-select-role">اختر الصلاحية:</label>
           <div class="grid-2" style="gap:8px;margin-bottom:12px;">
             <button type="button" id="btn-select-tech" class="btn btn-primary" onclick="selectPinRole('technician')">
               🔧 دخول الفني (PIN)
@@ -499,10 +561,10 @@
             </button>
           </div>
 
-          <label for="pin-input-field">الرقم السري للفندق (4 أرقام):</label>
+          <label id="lbl-pin-input" for="pin-input-field">الرقم السري للفندق (4 أرقام):</label>
           <div style="display:flex;gap:8px;">
             <input type="password" id="pin-input-field" maxlength="6" inputmode="numeric" placeholder="••••" style="text-align:center;letter-spacing:6px;font-size:1.2rem;font-weight:900;" onkeydown="if(event.key==='Enter') verifyStaffPin()">
-            <button type="button" class="btn btn-primary" style="min-width:95px;" onclick="verifyStaffPin()">دخول</button>
+            <button type="button" id="btn-pin-submit" class="btn btn-primary" style="min-width:95px;" onclick="verifyStaffPin()">دخول</button>
           </div>
           <div id="pin-error-msg" style="color:#f87171;font-size:0.82rem;font-weight:700;margin-top:8px;display:none;">
             الرقم السري غير صحيح لهذا الفندق.
@@ -523,7 +585,7 @@
         </div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-primary btn-sm" onclick="openMachineReportPreview()">
+          <button id="btn-print-machine-report" class="btn btn-primary btn-sm" onclick="openMachineReportPreview()">
             🖨️ طباعة التقرير
           </button>
           <button id="btn-show-qr-modal" class="btn btn-outline btn-sm hidden" onclick="openQrLabelModal()">
@@ -547,13 +609,13 @@
               <div>
                 <h2 id="machine-name" style="font-size:1.35rem;font-weight:900;">اسم المعدة</h2>
                 <div style="color:var(--text-muted);font-size:0.88rem;margin-top:2px;">
-                  كود المعدة: <strong id="machine-code" style="color:#fff;">-</strong> |
-                  الموديل: <strong id="machine-model" style="color:#fff;">-</strong> |
-                  القسم: <strong id="machine-dept" style="color:#fff;">-</strong>
+                  <span id="lbl-m-code">كود المعدة:</span> <strong id="machine-code" style="color:#fff;">-</strong> |
+                  <span id="lbl-m-model">الموديل:</span> <strong id="machine-model" style="color:#fff;">-</strong> |
+                  <span id="lbl-m-dept">القسم:</span> <strong id="machine-dept" style="color:#fff;">-</strong>
                 </div>
                 <div style="color:var(--text-muted);font-size:0.84rem;margin-top:2px;">
-                  الرقم التسلسلي (S/N): <span id="machine-serial">-</span> |
-                  القدرة/الكهرباء: <span id="machine-power">-</span>
+                  <span id="lbl-m-serial">الرقم التسلسلي (S/N):</span> <span id="machine-serial">-</span> |
+                  <span id="lbl-m-power">القدرة/الكهرباء:</span> <span id="machine-power">-</span>
                 </div>
               </div>
 
@@ -562,10 +624,10 @@
 
             <!-- Status Controller (Technician & Admin ONLY) -->
             <div id="machine-status-controls" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-color);display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span style="font-size:0.84rem;font-weight:700;color:var(--text-muted);">تحديث حالة المعدة:</span>
-              <button class="btn btn-emerald btn-sm" onclick="updateMachineStatus('operational')">● تعمل</button>
-              <button class="btn btn-amber btn-sm" onclick="updateMachineStatus('maintenance')">● تحت الصيانة / متابعة</button>
-              <button class="btn btn-red btn-sm" onclick="updateMachineStatus('broken')">● لا تعمل / متوقفة</button>
+              <span id="lbl-update-status" style="font-size:0.84rem;font-weight:700;color:var(--text-muted);">تحديث حالة المعدة:</span>
+              <button id="btn-status-op" class="btn btn-emerald btn-sm" onclick="updateMachineStatus('operational')">● تعمل</button>
+              <button id="btn-status-maint" class="btn btn-amber btn-sm" onclick="updateMachineStatus('maintenance')">● تحت الصيانة / متابعة</button>
+              <button id="btn-status-broken" class="btn btn-red btn-sm" onclick="updateMachineStatus('broken')">● لا تعمل / متوقفة</button>
             </div>
 
             <!-- Admin Quick Machine Edit Button -->
@@ -587,7 +649,7 @@
       <!-- Tab 1: Spare Parts -->
       <div id="mtab-parts">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-          <h3 style="font-size:1.05rem;font-weight:800;">قطع الغيار المعتمدة للمعدة</h3>
+          <h3 id="heading-approved-parts" style="font-size:1.05rem;font-weight:800;">قطع الغيار المعتمدة للمعدة</h3>
           <button id="btn-add-part" class="btn btn-primary btn-sm hidden" onclick="openPartModal()">➕ إضافة قطعة غيار جديدة</button>
         </div>
         <div id="parts-grid" class="grid-3"></div>
@@ -598,34 +660,34 @@
         <div class="grid-2" style="margin-bottom:16px;">
           <!-- Submit Maintenance Request (All Roles) -->
           <div class="card" style="background:#0f172a;">
-            <h4 style="font-size:0.98rem;font-weight:800;margin-bottom:10px;color:#38bdf8;">🚨 إرسال بلاغ عطل / طلب صيانة</h4>
+            <h4 id="heading-maint-req" style="font-size:0.98rem;font-weight:800;margin-bottom:10px;color:#38bdf8;">🚨 إرسال بلاغ عطل / طلب صيانة</h4>
             <div style="margin-bottom:10px;">
-              <label>اسم المُبلّغ / القسم:</label>
+              <label id="lbl-req-sender">اسم المُبلّغ / القسم:</label>
               <input type="text" id="req-maint-sender" placeholder="مثال: شيف أحمد - المطبخ الساخن">
             </div>
             <div style="margin-bottom:10px;">
-              <label>وصف العطل أو الملاحظة:</label>
+              <label id="lbl-req-desc">وصف العطل أو الملاحظة:</label>
               <textarea id="req-maint-desc" rows="2" placeholder="اكتب تفاصيل المشكلة بوضوح..."></textarea>
             </div>
-            <button class="btn btn-amber btn-block" onclick="submitMaintenanceRequest()">إرسال طلب الصيانة</button>
+            <button id="btn-submit-maint-req" class="btn btn-amber btn-block" onclick="submitMaintenanceRequest()">إرسال طلب الصيانة</button>
           </div>
 
           <!-- Submit Custom Spare Part Request (Technician / Responsible / Admin) -->
           <div id="custom-part-req-box" class="card" style="background:#0f172a;">
-            <h4 style="font-size:0.98rem;font-weight:800;margin-bottom:10px;color:#34d399;">📦 طلب قطعة غيار غير مدرجة</h4>
+            <h4 id="heading-custom-part-req" style="font-size:0.98rem;font-weight:800;margin-bottom:10px;color:#34d399;">📦 طلب قطعة غيار غير مدرجة</h4>
             <div style="margin-bottom:10px;">
-              <label>اسم القطعة ومواصفاتها:</label>
+              <label id="lbl-req-part-name">اسم القطعة ومواصفاتها:</label>
               <input type="text" id="req-part-name" placeholder="مثال: سخان بويلر 6 كيلو وات 380 فولت">
             </div>
             <div style="margin-bottom:10px;">
-              <label>الكمية وملاحظات الفني:</label>
+              <label id="lbl-req-part-note">الكمية وملاحظات الفني:</label>
               <input type="text" id="req-part-note" placeholder="الكمية: 1 - عاجل">
             </div>
-            <button class="btn btn-emerald btn-block" onclick="submitCustomPartRequest()">إرسال طلب قطعة الغيار</button>
+            <button id="btn-submit-part-req" class="btn btn-emerald btn-block" onclick="submitCustomPartRequest()">إرسال طلب قطعة الغيار</button>
           </div>
         </div>
 
-        <h4 style="font-size:0.98rem;font-weight:800;margin-bottom:10px;">سجل الطلبات على هذه المعدة</h4>
+        <h4 id="heading-asset-req-log" style="font-size:0.98rem;font-weight:800;margin-bottom:10px;">سجل الطلبات على هذه المعدة</h4>
         <div id="machine-requests-list" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
 
@@ -633,14 +695,14 @@
       <div id="mtab-logs" class="hidden">
         <!-- Add Maintenance Log (Technician & Admin ONLY) -->
         <div id="add-log-box" class="card hidden" style="background:#0f172a;margin-bottom:14px;">
-          <h4 style="font-size:0.96rem;font-weight:800;margin-bottom:10px;color:#34d399;">✍️ تسجيل عمل صيانة منجز</h4>
+          <h4 id="heading-add-log" style="font-size:0.96rem;font-weight:800;margin-bottom:10px;color:#34d399;">✍️ تسجيل عمل صيانة منجز</h4>
           <div class="grid-2" style="margin-bottom:10px;">
             <div>
-              <label>اسم الفني المنفذ:</label>
+              <label id="lbl-log-tech">اسم الفني المنفذ:</label>
               <input type="text" id="log-tech-name" placeholder="اسم الفني">
             </div>
             <div>
-              <label>نوع الصيانة:</label>
+              <label id="lbl-log-type">نوع الصيانة:</label>
               <select id="log-type">
                 <option value="صيانة إصلاحية">صيانة إصلاحية</option>
                 <option value="صيانة وقائية دورية">صيانة وقائية دورية</option>
@@ -650,29 +712,29 @@
             </div>
           </div>
           <div style="margin-bottom:10px;">
-            <label>تفاصيل الإصلاح وقطع الغيار المستخدمة:</label>
+            <label id="lbl-log-details">تفاصيل الإصلاح وقطع الغيار المستخدمة:</label>
             <textarea id="log-details" rows="2" placeholder="تم فحص الدائرة الكهربائية وتغيير القطعة التالفة واختبار التشغيل..."></textarea>
           </div>
-          <button class="btn btn-emerald" onclick="addMaintenanceLog()">حفظ في سجل الصيانة</button>
+          <button id="btn-save-log" class="btn btn-emerald" onclick="addMaintenanceLog()">حفظ في سجل الصيانة</button>
         </div>
 
         <!-- Add Comment (All Roles) -->
         <div class="card" style="background:#0f172a;margin-bottom:14px;">
-          <h4 style="font-size:0.94rem;font-weight:800;margin-bottom:8px;">💬 إضافة ملاحظة أو تعليق متابعة</h4>
+          <h4 id="heading-add-comment" style="font-size:0.94rem;font-weight:800;margin-bottom:8px;">💬 إضافة ملاحظة أو تعليق متابعة</h4>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <input type="text" id="comment-author" placeholder="الاسم" style="max-width:190px;">
             <input type="text" id="comment-text" placeholder="اكتب ملاحظتك هنا..." style="flex:1;min-width:200px;">
-            <button class="btn btn-primary" onclick="addMachineComment()">إضافة</button>
+            <button id="btn-add-comment" class="btn btn-primary" onclick="addMachineComment()">إضافة</button>
           </div>
         </div>
 
         <div class="grid-2">
           <div>
-            <h4 style="font-size:0.95rem;font-weight:800;margin-bottom:8px;">📋 سجل الصيانة الفني</h4>
+            <h4 id="heading-maint-logs" style="font-size:0.95rem;font-weight:800;margin-bottom:8px;">📋 سجل الصيانة الفني</h4>
             <div id="machine-logs-list" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
           <div>
-            <h4 style="font-size:0.95rem;font-weight:800;margin-bottom:8px;">💬 التعليقات والملاحظات</h4>
+            <h4 id="heading-comments-list" style="font-size:0.95rem;font-weight:800;margin-bottom:8px;">💬 التعليقات والملاحظات</h4>
             <div id="machine-comments-list" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
         </div>
@@ -860,7 +922,7 @@
   <!-- FOOTER (ONLY PLACE FOR ADMIN LOGIN BUTTON ON PUBLIC VIEW) -->
   <footer class="app-footer">
     <div style="max-width:1180px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-      <span>نظام إدارة صيانة وقطع غيار معدات المطابخ والمغاسل متعدد الفنادق (CMMS)</span>
+      <span id="footer-system-title">نظام إدارة صيانة وقطع غيار معدات المطابخ والمغاسل متعدد الفنادق (CMMS)</span>
       <button id="footer-admin-login-btn" class="btn btn-outline btn-sm" onclick="openAdminLoginModal()">
         🔐 دخول الإدارة
       </button>
@@ -896,12 +958,12 @@
     <div class="modal-box" style="max-width:880px;background:#1e293b;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #334155;">
         <div>
-          <strong style="font-size:1.05rem;">📄 معاينة التقرير الرسمي (A4)</strong>
-          <div style="font-size:0.8rem;color:var(--text-muted);">جاهز للطباعة الورقية أو الحفظ كملف PDF من المتصفح</div>
+          <strong id="report-modal-title" style="font-size:1.05rem;">📄 معاينة التقرير الرسمي (A4)</strong>
+          <div id="report-modal-sub" style="font-size:0.8rem;color:var(--text-muted);">جاهز للطباعة الورقية أو الحفظ كملف PDF من المتصفح</div>
         </div>
         <div style="display:flex;gap:8px;">
-          <button class="btn btn-emerald" onclick="triggerActualPrint()">🖨️ طباعة فعلية / حفظ PDF</button>
-          <button class="btn btn-outline" onclick="closeModal('modal-report-preview')">إغلاق</button>
+          <button id="btn-actual-print" class="btn btn-emerald" onclick="triggerActualPrint()">🖨️ طباعة فعلية / حفظ PDF</button>
+          <button id="btn-close-report-modal" class="btn btn-outline" onclick="closeModal('modal-report-preview')">إغلاق</button>
         </div>
       </div>
       <div id="report-preview-container"></div>
@@ -1056,6 +1118,630 @@
 <script>
   const STORAGE_KEY = 'MULTI_HOTEL_CMMS_V5_STATE';
   const FIRESTORE_DOC_PATH = ['cmms_sync', 'main_state'];
+  const LANG_STORAGE_KEY = 'MULTI_HOTEL_CMMS_LANG';
+
+  /* ================= ADDITION 1: UI TRANSLATIONS (AR / EN / UR) ================= */
+  const I18N = {
+    ar: {
+      dir: 'rtl',
+      langAttr: 'ar',
+      welcomeHotel: 'الفندق الحالي:',
+      welcomeAsset: 'المعدة الممسوحة (QR):',
+      codePrefix: 'الكود:',
+      noAssets: 'لا توجد معدات مسجلة',
+      noAssetSelected: 'لا توجد معدة محددة',
+      visitorTitle: 'دخول الزائر / موظف المطبخ',
+      visitorSub: 'دخول فوري بدون رقم سري • عرض الحالة، إبلاغ عطل، وطباعة التقرير',
+      staffHeading: 'دخول الفني ومسؤول الفندق',
+      selectRole: 'اختر الصلاحية:',
+      techBtn: '🔧 دخول الفني (PIN)',
+      respBtn: '🏨 مسؤول الفندق (PIN)',
+      pinLabel: 'الرقم السري للفندق (4 أرقام):',
+      pinSubmit: 'دخول',
+      pinError: 'الرقم السري غير صحيح لهذا الفندق.',
+      roleVisitor: '👤 زائر / موظف مطبخ',
+      roleTech: '🔧 فني الصيانة',
+      roleResp: '🏨 مسؤول الفندق',
+      roleAdmin: '👑 الإدارة المركزية',
+      summaryReportBtn: '📊 تقرير الحالة العامة للفندق',
+      logoutBtn: '🚪 خروج / تبديل الدور',
+      bellTitle: '🔔 طلبات الصيانة وقطع الغيار',
+      bellPending: 'المعلقة',
+      bellAllHotels: 'جميع الفنادق',
+      bellCurrentHotel: 'فندقك الحالي',
+      bellEmpty: 'لا توجد طلبات صيانة أو قطع غيار معلقة حالياً ✅',
+      partReqBadge: '📦 طلب قطعة غيار',
+      maintReqBadge: '🚨 طلب صيانة',
+      backToAdmin: '⬅ العودة للوحة الإدارة المركزية',
+      printReport: '🖨️ طباعة التقرير',
+      qrLabelBtn: '📱 ملصق الباركود (QR)',
+      mCode: 'كود المعدة:',
+      mModel: 'الموديل:',
+      mDept: 'القسم:',
+      mSerial: 'الرقم التسلسلي (S/N):',
+      mPower: 'القدرة/الكهرباء:',
+      updateStatus: 'تحديث حالة المعدة:',
+      statusOp: '● تعمل',
+      statusMaint: '● تحت الصيانة / متابعة',
+      statusBroken: '● لا تعمل / متوقفة',
+      statusOpPlain: 'تعمل',
+      statusMaintPlain: 'تحت الصيانة / متابعة',
+      statusBrokenPlain: 'لا تعمل / متوقفة',
+      tabParts: '🔩 قطع الغيار والمكونات',
+      tabRequests: '📩 طلبات الصيانة والقطع',
+      tabLogs: '🛠️ سجل الصيانة والتعليقات',
+      approvedParts: 'قطع الغيار المعتمدة للمعدة',
+      noParts: 'لا توجد قطع غيار مسجلة لهذه المعدة حتى الآن.',
+      stockLabel: 'المتوفر بالمخزن:',
+      piecesUnit: 'قطعة',
+      requestPartBtn: '📦 طلب صرف / توفير القطعة',
+      maintReqHeading: '🚨 إرسال بلاغ عطل / طلب صيانة',
+      reqSender: 'اسم المُبلّغ / القسم:',
+      reqSenderPh: 'مثال: شيف أحمد - المطبخ الساخن',
+      reqDesc: 'وصف العطل أو الملاحظة:',
+      reqDescPh: 'اكتب تفاصيل المشكلة بوضوح...',
+      submitMaintBtn: 'إرسال طلب الصيانة',
+      customPartHeading: '📦 طلب قطعة غيار غير مدرجة',
+      reqPartName: 'اسم القطعة ومواصفاتها:',
+      reqPartNamePh: 'مثال: سخان بويلر 6 كيلو وات 380 فولت',
+      reqPartNote: 'الكمية وملاحظات الفني:',
+      reqPartNotePh: 'الكمية: 1 - عاجل',
+      submitPartBtn: 'إرسال طلب قطعة الغيار',
+      assetReqLogHeading: 'سجل الطلبات على هذه المعدة',
+      noReqs: 'لا توجد طلبات مسجلة على هذه المعدة.',
+      reqPending: '⏳ قيد الانتظار',
+      reqDone: '✅ تم الاستلام / التنفيذ',
+      reqBy: 'بواسطة:',
+      acceptReqBtn: '✔️ قبول / تم التنفيذ',
+      addLogHeading: '✍️ تسجيل عمل صيانة منجز',
+      logTech: 'اسم الفني المنفذ:',
+      logType: 'نوع الصيانة:',
+      logDetails: 'تفاصيل الإصلاح وقطع الغيار المستخدمة:',
+      saveLogBtn: 'حفظ في سجل الصيانة',
+      addCommentHeading: '💬 إضافة ملاحظة أو تعليق متابعة',
+      commentAuthorPh: 'الاسم',
+      commentTextPh: 'اكتب ملاحظتك هنا...',
+      addCommentBtn: 'إضافة',
+      maintLogsHeading: '📋 سجل الصيانة الفني',
+      noLogs: 'لا توجد سجلات صيانة سابقة.',
+      commentsHeading: '💬 التعليقات والملاحظات',
+      noComments: 'لا توجد تعليقات.',
+      reportModalTitle: '📄 معاينة التقرير الرسمي (A4)',
+      reportModalSub: 'جاهز للطباعة الورقية أو الحفظ كملف PDF من المتصفح',
+      actualPrintBtn: '🖨️ طباعة فعلية / حفظ PDF',
+      closeBtn: 'إغلاق',
+      footerTitle: 'نظام إدارة صيانة وقطع غيار معدات المطابخ والمغاسل متعدد الفنادق (CMMS)',
+      adminLoginBtn: '🔐 دخول الإدارة',
+      toastStatusUpdated: 'تم تحديث حالة المعدة بنجاح',
+      toastPartReqSent: 'تم إرسال طلب قطعة الغيار وتنبيه الإدارة والفني 🔔',
+      toastMaintReqSent: 'تم إرسال طلب الصيانة بنجاح 🔔',
+      toastNeedDesc: 'يرجى كتابة وصف العطل أولاً',
+      toastNeedPartName: 'يرجى إدخال اسم قطعة الغيار المطلوبة',
+      toastLogSaved: 'تم إضافة سجل الصيانة بنجاح',
+      toastNeedLogDetails: 'يرجى كتابة تفاصيل الصيانة',
+      toastCommentAdded: 'تم إضافة التعليق',
+      toastReqCompleted: 'تم تحديث حالة الطلب إلى مكتمل ✅',
+      rptEngDept: 'إدارة الصيانة الهندسية ومعدات المطابخ التجارية',
+      rptMachineTitle: 'تقرير الحالة الفنية وآخر صيانة للمعدة',
+      rptRefNo: 'رقم المرجع:',
+      rptDate: 'تاريخ الإصدار:',
+      rptMachineName: 'اسم المعدة',
+      rptMachineCode: 'كود المعدة',
+      rptModel: 'الموديل',
+      rptSerial: 'الرقم التسلسلي',
+      rptDept: 'القسم / الموقع',
+      rptStatus: 'الحالة الفنية الحالية',
+      rptSec1: '1. قطع الغيار المعتمدة للمعدة:',
+      rptPartName: 'اسم القطعة',
+      rptPartNo: 'رقم القطعة',
+      rptSpecs: 'المواصفات',
+      rptStock: 'الرصيد بالمخزن',
+      rptNoParts: 'لا توجد قطع غيار مسجلة',
+      rptSec2: '2. سجل الصيانة الفنية المنفذة:',
+      rptDateCol: 'التاريخ',
+      rptTypeCol: 'نوع الصيانة',
+      rptTechCol: 'الفني المنفذ',
+      rptDetailsCol: 'تفاصيل الأعمال المنفذة',
+      rptNoLogs: 'لا توجد سجلات صيانة مسجلة',
+      rptSignTech: 'توقيع فني / مشرف الصيانة: ............................',
+      rptSignResp: 'اعتماد مسؤول الفندق: ............................',
+      rptSumSub: 'تقرير ملخص الحالة العامة لمعدات الفندق',
+      rptSumTitle: 'التقرير المختصر للحالة العامة لمعدات المطابخ والمغاسل',
+      rptKpiTotal: 'إجمالي المعدات',
+      rptKpiOp: 'تعمل بكفاءة',
+      rptKpiMaint: 'تحت الصيانة / متابعة',
+      rptKpiBroken: 'لا تعمل / متوقفة',
+      rptKpiPending: 'الطلبات المعلقة',
+      rptDetailTitle: 'بيان تفصيلي بمعدات الفندق وحالتها الفنية:',
+      rptCodeCol: 'الكود',
+      rptNameModelCol: 'اسم المعدة والموديل',
+      rptLastLogCol: 'آخر صيانة مسجلة',
+      rptNoLastLog: 'لا يوجد سجل بعد',
+      rptNoHotelAssets: 'لا توجد معدات مسجلة في هذا الفندق'
+    },
+    en: {
+      dir: 'ltr',
+      langAttr: 'en',
+      welcomeHotel: 'Current Hotel:',
+      welcomeAsset: 'Scanned Asset (QR):',
+      codePrefix: 'Code:',
+      noAssets: 'No registered assets',
+      noAssetSelected: 'No asset selected',
+      visitorTitle: 'Visitor / Kitchen Staff Login',
+      visitorSub: 'Instant access without PIN • View status, report fault & print report',
+      staffHeading: 'Technician & Hotel Manager Login',
+      selectRole: 'Select Role:',
+      techBtn: '🔧 Technician (PIN)',
+      respBtn: '🏨 Hotel Manager (PIN)',
+      pinLabel: 'Hotel PIN (4 digits):',
+      pinSubmit: 'Login',
+      pinError: 'Invalid PIN for this hotel.',
+      roleVisitor: '👤 Visitor / Kitchen Staff',
+      roleTech: '🔧 Maintenance Technician',
+      roleResp: '🏨 Hotel Manager',
+      roleAdmin: '👑 Central Admin',
+      summaryReportBtn: '📊 Hotel General Status Report',
+      logoutBtn: '🚪 Exit / Switch Role',
+      bellTitle: '🔔 Maintenance & Spare Part Requests',
+      bellPending: 'Pending',
+      bellAllHotels: 'All Hotels',
+      bellCurrentHotel: 'Current Hotel',
+      bellEmpty: 'No pending maintenance or spare part requests ✅',
+      partReqBadge: '📦 Spare Part Request',
+      maintReqBadge: '🚨 Maintenance Request',
+      backToAdmin: '⬅ Back to Central Admin',
+      printReport: '🖨️ Print Report',
+      qrLabelBtn: '📱 QR Sticker',
+      mCode: 'Asset Code:',
+      mModel: 'Model:',
+      mDept: 'Department:',
+      mSerial: 'Serial No. (S/N):',
+      mPower: 'Power / Voltage:',
+      updateStatus: 'Update Asset Status:',
+      statusOp: '● Operational',
+      statusMaint: '● Under Maintenance',
+      statusBroken: '● Out of Service',
+      statusOpPlain: 'Operational',
+      statusMaintPlain: 'Under Maintenance',
+      statusBrokenPlain: 'Out of Service',
+      tabParts: '🔩 Spare Parts & Components',
+      tabRequests: '📩 Maintenance & Part Requests',
+      tabLogs: '🛠️ Maintenance Logs & Notes',
+      approvedParts: 'Approved Spare Parts for Asset',
+      noParts: 'No spare parts registered for this asset yet.',
+      stockLabel: 'In Stock:',
+      piecesUnit: 'pcs',
+      requestPartBtn: '📦 Request Spare Part',
+      maintReqHeading: '🚨 Report Fault / Maintenance Request',
+      reqSender: 'Reported By / Department:',
+      reqSenderPh: 'e.g. Chef Ahmed - Hot Kitchen',
+      reqDesc: 'Fault Description or Note:',
+      reqDescPh: 'Describe the issue clearly...',
+      submitMaintBtn: 'Submit Maintenance Request',
+      customPartHeading: '📦 Request Unlisted Spare Part',
+      reqPartName: 'Part Name & Specifications:',
+      reqPartNamePh: 'e.g. Boiler Heater 6kW 380V',
+      reqPartNote: 'Quantity & Technician Notes:',
+      reqPartNotePh: 'Qty: 1 - Urgent',
+      submitPartBtn: 'Submit Spare Part Request',
+      assetReqLogHeading: 'Requests Log for This Asset',
+      noReqs: 'No requests recorded for this asset.',
+      reqPending: '⏳ Pending',
+      reqDone: '✅ Completed',
+      reqBy: 'By:',
+      acceptReqBtn: '✔️ Accept / Completed',
+      addLogHeading: '✍️ Log Completed Maintenance',
+      logTech: 'Technician Name:',
+      logType: 'Maintenance Type:',
+      logDetails: 'Repair Details & Replaced Parts:',
+      saveLogBtn: 'Save to Maintenance Log',
+      addCommentHeading: '💬 Add Follow-up Note or Comment',
+      commentAuthorPh: 'Name',
+      commentTextPh: 'Write your note here...',
+      addCommentBtn: 'Add',
+      maintLogsHeading: '📋 Technical Maintenance Log',
+      noLogs: 'No previous maintenance logs.',
+      commentsHeading: '💬 Comments & Notes',
+      noComments: 'No comments.',
+      reportModalTitle: '📄 Official Report Preview (A4)',
+      reportModalSub: 'Ready for print or save as PDF from browser',
+      actualPrintBtn: '🖨️ Print / Save PDF',
+      closeBtn: 'Close',
+      footerTitle: 'Multi-Hotel Kitchen & Laundry CMMS (Maintenance & Spare Parts)',
+      adminLoginBtn: '🔐 Admin Login',
+      toastStatusUpdated: 'Asset status updated successfully',
+      toastPartReqSent: 'Spare part request sent & alerts triggered 🔔',
+      toastMaintReqSent: 'Maintenance request sent successfully 🔔',
+      toastNeedDesc: 'Please enter the fault description first',
+      toastNeedPartName: 'Please enter the requested spare part name',
+      toastLogSaved: 'Maintenance log added successfully',
+      toastNeedLogDetails: 'Please enter maintenance details',
+      toastCommentAdded: 'Comment added',
+      toastReqCompleted: 'Request marked as completed ✅',
+      rptEngDept: 'Engineering Maintenance & Commercial Kitchen Equipment',
+      rptMachineTitle: 'Asset Technical Status & Last Maintenance Report',
+      rptRefNo: 'Ref No.:',
+      rptDate: 'Issued Date:',
+      rptMachineName: 'Asset Name',
+      rptMachineCode: 'Asset Code',
+      rptModel: 'Model',
+      rptSerial: 'Serial No.',
+      rptDept: 'Department / Location',
+      rptStatus: 'Current Status',
+      rptSec1: '1. Approved Spare Parts:',
+      rptPartName: 'Part Name',
+      rptPartNo: 'Part No.',
+      rptSpecs: 'Specifications',
+      rptStock: 'Stock Qty',
+      rptNoParts: 'No spare parts registered',
+      rptSec2: '2. Completed Maintenance Log:',
+      rptDateCol: 'Date',
+      rptTypeCol: 'Type',
+      rptTechCol: 'Technician',
+      rptDetailsCol: 'Work Performed & Notes',
+      rptNoLogs: 'No maintenance logs recorded',
+      rptSignTech: 'Technician / Supervisor Signature: ............................',
+      rptSignResp: 'Hotel Manager Approval: ............................',
+      rptSumSub: 'Hotel Equipment General Status Summary',
+      rptSumTitle: 'Summary Report of Kitchen & Laundry Equipment Status',
+      rptKpiTotal: 'Total Assets',
+      rptKpiOp: 'Operational',
+      rptKpiMaint: 'Under Maintenance',
+      rptKpiBroken: 'Out of Service',
+      rptKpiPending: 'Pending Requests',
+      rptDetailTitle: 'Detailed Equipment Status Breakdown:',
+      rptCodeCol: 'Code',
+      rptNameModelCol: 'Asset Name & Model',
+      rptLastLogCol: 'Last Maintenance Log',
+      rptNoLastLog: 'No log yet',
+      rptNoHotelAssets: 'No assets registered in this hotel'
+    },
+    ur: {
+      dir: 'rtl',
+      langAttr: 'ur',
+      welcomeHotel: 'موجودہ ہوٹل:',
+      welcomeAsset: 'اسکین شدہ آلہ (QR):',
+      codePrefix: 'کوڈ:',
+      noAssets: 'کوئی آلہ درج نہیں ہے',
+      noAssetSelected: 'کوئی آلہ منتخب نہیں ہے',
+      visitorTitle: 'وزیٹر / کچن اسٹاف لاگ ان',
+      visitorSub: 'پن کے بغیر فوری رسائی • اسٹیٹس دیکھیں، خرابی کی اطلاع دیں اور رپورٹ پرنٹ کریں',
+      staffHeading: 'ٹیکنیشن اور ہوٹل منیجر لاگ ان',
+      selectRole: 'کردار منتخب کریں:',
+      techBtn: '🔧 ٹیکنیشن (PIN)',
+      respBtn: '🏨 ہوٹل منیجر (PIN)',
+      pinLabel: 'ہوٹل پن کوڈ (4 ہندسے):',
+      pinSubmit: 'داخل ہوں',
+      pinError: 'اس ہوٹل کے لیے پن کوڈ درست نہیں ہے۔',
+      roleVisitor: '👤 وزیٹر / کچن اسٹاف',
+      roleTech: '🔧 مینٹیننس ٹیکنیشن',
+      roleResp: '🏨 ہوٹل منیجر',
+      roleAdmin: '👑 مرکزی ایڈمن',
+      summaryReportBtn: '📊 ہوٹل کی عمومی حالت کی رپورٹ',
+      logoutBtn: '🚪 باہر نکلیں / کردار بدلیں',
+      bellTitle: '🔔 مینٹیننس اور اسپیئر پارٹس کی درخواستیں',
+      bellPending: 'زیر التواء',
+      bellAllHotels: 'تمام ہوٹل',
+      bellCurrentHotel: 'موجودہ ہوٹل',
+      bellEmpty: 'فی الحال کوئی زیر التواء درخواست نہیں ہے ✅',
+      partReqBadge: '📦 اسپیئر پارٹ کی درخواست',
+      maintReqBadge: '🚨 مینٹیننس کی درخواست',
+      backToAdmin: '⬅ مرکزی ایڈمن ڈیش بورڈ پر واپس',
+      printReport: '🖨️ رپورٹ پرنٹ کریں',
+      qrLabelBtn: '📱 QR اسٹیکر',
+      mCode: 'آلہ کوڈ:',
+      mModel: 'ماڈل:',
+      mDept: 'شعبہ:',
+      mSerial: 'سیریل نمبر (S/N):',
+      mPower: 'پاور / وولٹیج:',
+      updateStatus: 'آلہ کی حالت اپڈیٹ کریں:',
+      statusOp: '● فعال',
+      statusMaint: '● زیر مرمت / زیرِ نگرانی',
+      statusBroken: '● بند / خراب',
+      statusOpPlain: 'فعال',
+      statusMaintPlain: 'زیر مرمت / زیرِ نگرانی',
+      statusBrokenPlain: 'بند / خراب',
+      tabParts: '🔩 اسپیئر پارٹس اور پرزے',
+      tabRequests: '📩 مینٹیننس اور پارٹس کی درخواستیں',
+      tabLogs: '🛠️ مینٹیننس ریکارڈ اور تبصرے',
+      approvedParts: 'اس آلہ کے منظور شدہ اسپیئر پارٹس',
+      noParts: 'اس آلہ کے لیے ابھی تک کوئی اسپیئر پارٹ درج نہیں ہے۔',
+      stockLabel: 'اسٹاک میں موجود:',
+      piecesUnit: 'عدد',
+      requestPartBtn: '📦 اسپیئر پارٹ کی درخواست دیں',
+      maintReqHeading: '🚨 خرابی کی اطلاع / مینٹیننس درخواست',
+      reqSender: 'رپورٹ کرنے والے کا نام / شعبہ:',
+      reqSenderPh: 'مثال: شیف احمد - ہاٹ کچن',
+      reqDesc: 'خرابی کی تفصیل یا نوٹ:',
+      reqDescPh: 'مسئلے کی واضح تفصیل لکھیں...',
+      submitMaintBtn: 'مینٹیننس درخواست بھیجیں',
+      customPartHeading: '📦 غیر درج شدہ اسپیئر پارٹ کی درخواست',
+      reqPartName: 'پرزے کا نام اور تفصیلات:',
+      reqPartNamePh: 'مثال: بوائلر ہیٹر 6 کلو واٹ 380 وولٹ',
+      reqPartNote: 'مقدار اور ٹیکنیشن کے نوٹس:',
+      reqPartNotePh: 'مقدار: 1 - فوری',
+      submitPartBtn: 'اسپیئر پارٹ درخواست بھیجیں',
+      assetReqLogHeading: 'اس آلہ کی درخواستوں کا ریکارڈ',
+      noReqs: 'اس آلہ پر کوئی درخواست درج نہیں ہے۔',
+      reqPending: '⏳ زیر التواء',
+      reqDone: '✅ مکمل ہو گیا',
+      reqBy: 'بذریعہ:',
+      acceptReqBtn: '✔️ منظور / مکمل',
+      addLogHeading: '✍️ مکمل شدہ مینٹیننس درج کریں',
+      logTech: 'ٹیکنیشن کا نام:',
+      logType: 'مینٹیننس کی قسم:',
+      logDetails: 'مرمت کی تفصیل اور بدلے گئے پرزے:',
+      saveLogBtn: 'مینٹیننس ریکارڈ محفوظ کریں',
+      addCommentHeading: '💬 فالو اپ نوٹ یا تبصرہ شامل کریں',
+      commentAuthorPh: 'نام',
+      commentTextPh: 'یہاں اپنا نوٹ لکھیں...',
+      addCommentBtn: 'شامل کریں',
+      maintLogsHeading: '📋 تکنیکی مینٹیننس ریکارڈ',
+      noLogs: 'پچھلا کوئی مینٹیننس ریکارڈ موجود نہیں۔',
+      commentsHeading: '💬 تبصرے اور نوٹس',
+      noComments: 'کوئی تبصرہ موجود نہیں۔',
+      reportModalTitle: '📄 سرکاری رپورٹ کا پیش نظارہ (A4)',
+      reportModalSub: 'پرنٹ کرنے یا براؤزر سے PDF محفوظ کرنے کے لیے تیار',
+      actualPrintBtn: '🖨️ پرنٹ / PDF محفوظ کریں',
+      closeBtn: 'بند کریں',
+      footerTitle: 'ملٹی ہوٹل کچن اور لانڈری سی ایم ایم ایس (CMMS)',
+      adminLoginBtn: '🔐 ایڈمن لاگ ان',
+      toastStatusUpdated: 'آلہ کی حالت کامیابی سے اپڈیٹ ہو گئی',
+      toastPartReqSent: 'اسپیئر پارٹ کی درخواست بھیج دی گئی اور الرٹ جاری ہو گیا 🔔',
+      toastMaintReqSent: 'مینٹیننس درخواست کامیابی سے بھیج دی گئی 🔔',
+      toastNeedDesc: 'براہ کرم پہلے خرابی کی تفصیل لکھیں',
+      toastNeedPartName: 'براہ کرم مطلوبہ اسپیئر پارٹ کا نام لکھیں',
+      toastLogSaved: 'مینٹیننس ریکارڈ کامیابی سے محفوظ ہو گیا',
+      toastNeedLogDetails: 'براہ کرم مینٹیننس کی تفصیل لکھیں',
+      toastCommentAdded: 'تبصرہ شامل کر دیا گیا',
+      toastReqCompleted: 'درخواست مکمل قرار دے دی گئی ✅',
+      rptEngDept: 'انجینئرنگ مینٹیننس اور کمرشل کچن آلات',
+      rptMachineTitle: 'آلہ کی تکنیکی حالت اور آخری مینٹیننس رپورٹ',
+      rptRefNo: 'حوالہ نمبر:',
+      rptDate: 'تاریخِ اجراء:',
+      rptMachineName: 'آلہ کا نام',
+      rptMachineCode: 'آلہ کوڈ',
+      rptModel: 'ماڈل',
+      rptSerial: 'سیریل نمبر',
+      rptDept: 'شعبہ / مقام',
+      rptStatus: 'موجودہ حالت',
+      rptSec1: '1. منظور شدہ اسپیئر پارٹس:',
+      rptPartName: 'پرزے کا نام',
+      rptPartNo: 'پرزہ نمبر',
+      rptSpecs: 'تفصیلات',
+      rptStock: 'اسٹاک',
+      rptNoParts: 'کوئی اسپیئر پارٹ درج نہیں',
+      rptSec2: '2. مکمل شدہ مینٹیننس ریکارڈ:',
+      rptDateCol: 'تاریخ',
+      rptTypeCol: 'قسم',
+      rptTechCol: 'ٹیکنیشن',
+      rptDetailsCol: 'کیے گئے کام کی تفصیل',
+      rptNoLogs: 'کوئی مینٹیننس ریکارڈ درج نہیں',
+      rptSignTech: 'ٹیکنیشن / سپروائزر دستخط: ............................',
+      rptSignResp: 'ہوٹل منیجر منظوری: ............................',
+      rptSumSub: 'ہوٹل کے آلات کی عمومی حالت کا خلاصہ',
+      rptSumTitle: 'کچن اور لانڈری آلات کی عمومی حالت کی مختصر رپورٹ',
+      rptKpiTotal: 'کل آلات',
+      rptKpiOp: 'فعال',
+      rptKpiMaint: 'زیر مرمت',
+      rptKpiBroken: 'بند / خراب',
+      rptKpiPending: 'زیر التواء درخواستیں',
+      rptDetailTitle: 'ہوٹل کے آلات کی تفصیلی حالت:',
+      rptCodeCol: 'کوڈ',
+      rptNameModelCol: 'آلہ کا نام اور ماڈل',
+      rptLastLogCol: 'آخری مینٹیننس',
+      rptNoLastLog: 'ابھی کوئی ریکارڈ نہیں',
+      rptNoHotelAssets: 'اس ہوٹل میں کوئی آلہ درج نہیں ہے'
+    }
+  };
+
+  let currentLang = localStorage.getItem(LANG_STORAGE_KEY) || 'ar';
+  if (!I18N[currentLang]) currentLang = 'ar';
+
+  function t(key) {
+    return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ar[key] || key;
+  }
+
+  function applyLanguageTexts() {
+    const langCfg = I18N[currentLang] || I18N.ar;
+    document.documentElement.setAttribute('lang', langCfg.langAttr);
+    document.documentElement.setAttribute('dir', langCfg.dir);
+
+    ['ar', 'en', 'ur'].forEach(code => {
+      const btn = document.getElementById('lang-btn-' + code);
+      if (btn) btn.classList.toggle('active', code === currentLang);
+    });
+
+    // Welcome view texts
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const setPh = (id, val) => { const el = document.getElementById(id); if (el) el.placeholder = val; };
+
+    setText('lbl-welcome-hotel', t('welcomeHotel'));
+    setText('lbl-welcome-asset', t('welcomeAsset'));
+    setText('visitor-btn-title', t('visitorTitle'));
+    setText('visitor-btn-sub', t('visitorSub'));
+    setText('staff-login-heading', t('staffHeading'));
+    setText('lbl-select-role', t('selectRole'));
+    setText('btn-select-tech', t('techBtn'));
+    setText('btn-select-resp', t('respBtn'));
+    setText('lbl-pin-input', t('pinLabel'));
+    setText('btn-pin-submit', t('pinSubmit'));
+    setText('pin-error-msg', t('pinError'));
+
+    // Topbar & Footer
+    setText('btn-hotel-summary-report', t('summaryReportBtn'));
+    setText('btn-logout-role', t('logoutBtn'));
+    setText('bell-header-title', t('bellTitle'));
+    setText('footer-system-title', t('footerTitle'));
+    setText('footer-admin-login-btn', t('adminLoginBtn'));
+
+    // Machine view
+    setText('btn-back-to-admin', t('backToAdmin'));
+    setText('btn-print-machine-report', t('printReport'));
+    setText('btn-show-qr-modal', t('qrLabelBtn'));
+    setText('lbl-m-code', t('mCode'));
+    setText('lbl-m-model', t('mModel'));
+    setText('lbl-m-dept', t('mDept'));
+    setText('lbl-m-serial', t('mSerial'));
+    setText('lbl-m-power', t('mPower'));
+    setText('lbl-update-status', t('updateStatus'));
+    setText('btn-status-op', t('statusOp'));
+    setText('btn-status-maint', t('statusMaint'));
+    setText('btn-status-broken', t('statusBroken'));
+    setText('mtab-btn-parts', t('tabParts'));
+    setText('heading-approved-parts', t('approvedParts'));
+    setText('heading-maint-req', t('maintReqHeading'));
+    setText('lbl-req-sender', t('reqSender'));
+    setPh('req-maint-sender', t('reqSenderPh'));
+    setText('lbl-req-desc', t('reqDesc'));
+    setPh('req-maint-desc', t('reqDescPh'));
+    setText('btn-submit-maint-req', t('submitMaintBtn'));
+    setText('heading-custom-part-req', t('customPartHeading'));
+    setText('lbl-req-part-name', t('reqPartName'));
+    setPh('req-part-name', t('reqPartNamePh'));
+    setText('lbl-req-part-note', t('reqPartNote'));
+    setPh('req-part-note', t('reqPartNotePh'));
+    setText('btn-submit-part-req', t('submitPartBtn'));
+    setText('heading-asset-req-log', t('assetReqLogHeading'));
+    setText('heading-add-log', t('addLogHeading'));
+    setText('lbl-log-tech', t('logTech'));
+    setText('lbl-log-type', t('logType'));
+    setText('lbl-log-details', t('logDetails'));
+    setText('btn-save-log', t('saveLogBtn'));
+    setText('heading-add-comment', t('addCommentHeading'));
+    setPh('comment-author', t('commentAuthorPh'));
+    setPh('comment-text', t('commentTextPh'));
+    setText('btn-add-comment', t('addCommentBtn'));
+    setText('heading-maint-logs', t('maintLogsHeading'));
+    setText('heading-comments-list', t('commentsHeading'));
+
+    // Report preview modal
+    setText('report-modal-title', t('reportModalTitle'));
+    setText('report-modal-sub', t('reportModalSub'));
+    setText('btn-actual-print', t('actualPrintBtn'));
+    setText('btn-close-report-modal', t('closeBtn'));
+  }
+
+  function setAppLanguage(lang) {
+    if (!I18N[lang]) return;
+    currentLang = lang;
+    try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (e) {}
+    applyLanguageTexts();
+    if (currentRole === 'welcome') {
+      initWelcomePortal();
+    } else if (currentRole !== 'admin') {
+      updateTopbar();
+      const asset = state.assets.find(a => a.id === currentAssetId);
+      if (asset) renderMachineDetails(asset);
+    } else {
+      updateTopbar();
+    }
+  }
+
+  /* ================= ADDITION 2: SOUND & BROWSER SYSTEM ALERTS ================= */
+  let knownPendingRequestIds = new Set();
+  let hasInitializedAlertBaseline = false;
+
+  function playNotificationSound() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+
+      const beep = (startOffset, freq, duration) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(0.001, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.25, now + startOffset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + duration + 0.02);
+      };
+
+      beep(0, 880, 0.16);
+      beep(0.2, 1174.66, 0.22);
+      setTimeout(() => { ctx.close().catch(() => {}); }, 800);
+    } catch (e) {}
+  }
+
+  function requestBrowserNotificationPermissionIfNeeded() {
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+  }
+
+  function triggerSystemAlert(title, body, tagKey = '') {
+    playNotificationSound();
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'granted') {
+      try {
+        const n = new Notification(title, {
+          body,
+          tag: tagKey || ('cmms-' + Date.now()),
+          renotify: true
+        });
+        n.onclick = () => {
+          window.focus();
+          n.close();
+        };
+      } catch (e) {}
+    } else if (Notification.permission === 'default') {
+      Notification.requestPermission().then((perm) => {
+        if (perm === 'granted') {
+          try {
+            new Notification(title, { body, tag: tagKey || ('cmms-' + Date.now()) });
+          } catch (e) {}
+        }
+      }).catch(() => {});
+    }
+  }
+
+  function checkAndAlertNewRequestsForStaff() {
+    const isStaff = currentRole === 'technician' || currentRole === 'admin';
+    const allPending = [];
+    state.assets.forEach(asset => {
+      const hotel = state.hotels.find(h => h.id === asset.hotelId);
+      (asset.requests || []).forEach(req => {
+        if (req.status === 'pending') {
+          allPending.push({
+            id: req.id,
+            hotelId: asset.hotelId,
+            hotelName: hotel ? hotel.name : '',
+            assetName: asset.name,
+            assetCode: asset.code,
+            req
+          });
+        }
+      });
+    });
+
+    if (!hasInitializedAlertBaseline) {
+      allPending.forEach(item => knownPendingRequestIds.add(item.id));
+      hasInitializedAlertBaseline = true;
+      return;
+    }
+
+    const newlyArrived = allPending.filter(item => !knownPendingRequestIds.has(item.id));
+    allPending.forEach(item => knownPendingRequestIds.add(item.id));
+
+    if (!isStaff || newlyArrived.length === 0) return;
+
+    const relevant = newlyArrived.filter(item =>
+      currentRole === 'admin' || item.hotelId === currentHotelId
+    );
+    if (relevant.length === 0) return;
+
+    const latest = relevant[0];
+    const alertTitle = `${latest.req.type === 'part' ? t('partReqBadge') : t('maintReqBadge')} — ${latest.hotelName}`;
+    const alertBody = `${latest.assetName} (${latest.assetCode}): ${latest.req.title} - ${latest.req.detail || ''}`.trim();
+    triggerSystemAlert(alertTitle, alertBody, latest.id);
+  }
 
   const DEFAULT_FIREBASE_CONFIG_OBJ = {
     apiKey: "AIzaSyCJwSELe8ml2eRH9kmRT3zox0Iny4eFsWo",
@@ -1287,6 +1973,7 @@
               state = payload;
               try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
               updateNotificationBell();
+              checkAndAlertNewRequestsForStaff();
               refreshActiveViewAfterSync();
               isApplyingRemoteState = false;
             }
@@ -1331,6 +2018,7 @@
       showToast('تنبيه: مساحة التخزين المحلية ممتلئة بسبب حجم الصور', true);
     }
     updateNotificationBell();
+    checkAndAlertNewRequestsForStaff();
     pushStateToFirestore();
   }
 
@@ -1347,15 +2035,15 @@
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
   function getStatusBadgeHtml(status) {
-    if (status === 'operational') return '<span class="badge badge-operational">● تعمل</span>';
-    if (status === 'maintenance') return '<span class="badge badge-maintenance">● تحت الصيانة / متابعة</span>';
-    return '<span class="badge badge-broken">● لا تعمل / متوقفة</span>';
+    if (status === 'operational') return `<span class="badge badge-operational">${t('statusOp')}</span>`;
+    if (status === 'maintenance') return `<span class="badge badge-maintenance">${t('statusMaint')}</span>`;
+    return `<span class="badge badge-broken">${t('statusBroken')}</span>`;
   }
 
   function getStatusText(status) {
-    if (status === 'operational') return 'تعمل';
-    if (status === 'maintenance') return 'تحت الصيانة / متابعة';
-    return 'لا تعمل / متوقفة';
+    if (status === 'operational') return t('statusOpPlain');
+    if (status === 'maintenance') return t('statusMaintPlain');
+    return t('statusBrokenPlain');
   }
 
   function handleImageFileUpload(inputEl, targetInputId) {
@@ -1382,6 +2070,7 @@
 
   /* ================= WELCOME PORTAL ================= */
   function initWelcomePortal() {
+    applyLanguageTexts();
     const hotelSel = document.getElementById('welcome-hotel-select');
     hotelSel.innerHTML = state.hotels.map(h => `<option value="${h.id}">${h.name}</option>`).join('');
     if (!state.hotels.some(h => h.id === currentHotelId) && state.hotels.length) {
@@ -1413,7 +2102,7 @@
       }
       assetSel.value = currentAssetId;
     } else {
-      assetSel.innerHTML = `<option value="">لا توجد معدات مسجلة</option>`;
+      assetSel.innerHTML = `<option value="">${t('noAssets')}</option>`;
       currentAssetId = '';
     }
     onWelcomeAssetChange();
@@ -1423,11 +2112,11 @@
     currentAssetId = document.getElementById('welcome-asset-select').value;
     const asset = state.assets.find(a => a.id === currentAssetId);
     if (asset) {
-      document.getElementById('welcome-asset-code-label').textContent = `الكود: ${asset.code} | ${asset.dept || ''}`;
+      document.getElementById('welcome-asset-code-label').textContent = `${t('codePrefix')} ${asset.code} | ${asset.dept || ''}`;
       document.getElementById('welcome-asset-status-badge').outerHTML =
         getStatusBadgeHtml(asset.status).replace('class="badge', 'id="welcome-asset-status-badge" class="badge');
     } else {
-      document.getElementById('welcome-asset-code-label').textContent = 'لا توجد معدة محددة';
+      document.getElementById('welcome-asset-code-label').textContent = t('noAssetSelected');
     }
   }
 
@@ -1439,7 +2128,7 @@
   }
 
   function enterAsVisitor() {
-    if (!currentAssetId) { showToast('لا توجد معدة محددة في هذا الفندق', true); return; }
+    if (!currentAssetId) { showToast(t('noAssetSelected'), true); return; }
     currentRole = 'visitor';
     openMachineWorkspace();
   }
@@ -1455,6 +2144,9 @@
       errEl.style.display = 'none';
       document.getElementById('pin-input-field').value = '';
       currentRole = selectedPinRole;
+      if (currentRole === 'technician') {
+        requestBrowserNotificationPermissionIfNeeded();
+      }
       if (!currentAssetId) {
         const firstAsset = state.assets.find(a => a.hotelId === hotel.id);
         if (firstAsset) currentAssetId = firstAsset.id;
@@ -1481,20 +2173,21 @@
 
   /* ================= TOPBAR & NOTIFICATION BELL ================= */
   function updateTopbar() {
+    applyLanguageTexts();
     const topbar = document.getElementById('main-topbar');
     topbar.classList.remove('hidden');
     const hotel = state.hotels.find(h => h.id === currentHotelId) || state.hotels[0];
 
-    document.getElementById('topbar-hotel-name').textContent = currentRole === 'admin' ? 'الإدارة المركزية لجميع الفنادق' : (hotel?.name || '');
+    document.getElementById('topbar-hotel-name').textContent = currentRole === 'admin' ? t('roleAdmin') : (hotel?.name || '');
     document.getElementById('topbar-company-name').textContent = hotel?.companyName || 'مؤسسة الأفق الهندسية';
     const logoEl = document.getElementById('topbar-hotel-logo');
     logoEl.innerHTML = hotel?.hotelLogo ? `<img src="${hotel.hotelLogo}" alt="شعار">` : (currentRole === 'admin' ? '👑' : 'فندق');
 
     const roleNames = {
-      visitor: '👤 زائر / موظف مطبخ',
-      technician: '🔧 فني الصيانة',
-      responsible: '🏨 مسؤول الفندق',
-      admin: '👑 الإدارة المركزية'
+      visitor: t('roleVisitor'),
+      technician: t('roleTech'),
+      responsible: t('roleResp'),
+      admin: t('roleAdmin')
     };
     document.getElementById('role-badge').textContent = roleNames[currentRole] || '';
 
@@ -1544,7 +2237,7 @@
     const listEl = document.getElementById('bell-items-list');
     const subEl = document.getElementById('bell-subtitle');
 
-    if (subEl) subEl.textContent = currentRole === 'admin' ? 'جميع الفنادق' : 'فندقك الحالي';
+    if (subEl) subEl.textContent = currentRole === 'admin' ? t('bellAllHotels') : t('bellCurrentHotel');
 
     if (items.length > 0) {
       badge.textContent = items.length;
@@ -1557,13 +2250,13 @@
 
     if (!listEl) return;
     if (items.length === 0) {
-      listEl.innerHTML = `<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:0.84rem;">لا توجد طلبات صيانة أو قطع غيار معلقة حالياً ✅</div>`;
+      listEl.innerHTML = `<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:0.84rem;">${t('bellEmpty')}</div>`;
     } else {
       listEl.innerHTML = items.map(item => `
         <div onclick="jumpToRequest('${item.hotelId}', '${item.assetId}')" style="padding:10px;border-radius:10px;background:#0f172a;border:1px solid #24324d;margin-bottom:7px;cursor:pointer;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
             <span style="font-size:0.74rem;font-weight:800;color:${item.req.type === 'part' ? '#34d399' : '#fbbf24'};">
-              ${item.req.type === 'part' ? '📦 طلب قطعة غيار' : '🚨 طلب صيانة'}
+              ${item.req.type === 'part' ? t('partReqBadge') : t('maintReqBadge')}
             </span>
             <span style="font-size:0.72rem;color:var(--text-muted);">${item.assetCode}</span>
           </div>
@@ -1577,6 +2270,7 @@
 
   function toggleBellDropdown(e) {
     e.stopPropagation();
+    requestBrowserNotificationPermissionIfNeeded();
     document.getElementById('bell-dropdown-menu').classList.toggle('hidden');
   }
 
@@ -1665,7 +2359,7 @@
     asset.status = newStatus;
     saveState();
     renderMachineDetails(asset);
-    showToast('تم تحديث حالة المعدة بنجاح');
+    showToast(t('toastStatusUpdated'));
   }
 
   function switchMachineTab(tab) {
@@ -1682,7 +2376,7 @@
     const canRequestPart = currentRole !== 'visitor';
 
     if (!asset.parts || asset.parts.length === 0) {
-      grid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text-muted);">لا توجد قطع غيار مسجلة لهذه المعدة حتى الآن.</div>`;
+      grid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text-muted);">${t('noParts')}</div>`;
       return;
     }
 
@@ -1698,14 +2392,14 @@
           </div>
           <div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;">${p.specs || ''}</div>
           <div style="font-size:0.82rem;margin-top:6px;font-weight:700;color:${p.stock > 0 ? '#34d399' : '#f87171'};">
-            المتوفر بالمخزن: ${p.stock} قطعة
+            ${t('stockLabel')} ${p.stock} ${t('piecesUnit')}
           </div>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
           ${canRequestPart ? `
             <button class="btn btn-primary btn-sm btn-block" onclick="requestExistingPart('${p.id}')">
-              📦 طلب صرف / توفير القطعة
+              ${t('requestPartBtn')}
             </button>
           ` : ''}
           ${isAdmin ? `
@@ -1782,8 +2476,10 @@
     const asset = state.assets.find(a => a.id === currentAssetId);
     const part = asset?.parts.find(p => p.id === partId);
     if (!part) return;
+    const newId = 'REQ-' + Date.now();
+    knownPendingRequestIds.add(newId);
     asset.requests.unshift({
-      id: 'REQ-' + Date.now(),
+      id: newId,
       type: 'part',
       title: `طلب قطعة غيار: ${part.name}`,
       detail: `رقم القطعة: ${part.partNumber} | المتوفر حالياً: ${part.stock}`,
@@ -1793,7 +2489,8 @@
     });
     saveState();
     renderMachineRequests(asset);
-    showToast('تم إرسال طلب قطعة الغيار وتنبيه الإدارة والفني 🔔');
+    playNotificationSound();
+    showToast(t('toastPartReqSent'));
   }
 
   /* Requests */
@@ -1801,10 +2498,12 @@
     const asset = state.assets.find(a => a.id === currentAssetId);
     const sender = document.getElementById('req-maint-sender').value.trim() || 'موظف المطبخ';
     const desc = document.getElementById('req-maint-desc').value.trim();
-    if (!desc) { showToast('يرجى كتابة وصف العطل أولاً', true); return; }
+    if (!desc) { showToast(t('toastNeedDesc'), true); return; }
 
+    const newId = 'REQ-' + Date.now();
+    knownPendingRequestIds.add(newId);
     asset.requests.unshift({
-      id: 'REQ-' + Date.now(),
+      id: newId,
       type: 'maintenance',
       title: 'بلاغ عطل / طلب صيانة',
       detail: desc,
@@ -1815,17 +2514,20 @@
     document.getElementById('req-maint-desc').value = '';
     saveState();
     renderMachineRequests(asset);
-    showToast('تم إرسال طلب الصيانة بنجاح 🔔');
+    playNotificationSound();
+    showToast(t('toastMaintReqSent'));
   }
 
   function submitCustomPartRequest() {
     const asset = state.assets.find(a => a.id === currentAssetId);
     const name = document.getElementById('req-part-name').value.trim();
     const note = document.getElementById('req-part-note').value.trim();
-    if (!name) { showToast('يرجى إدخال اسم قطعة الغيار المطلوبة', true); return; }
+    if (!name) { showToast(t('toastNeedPartName'), true); return; }
 
+    const newId = 'REQ-' + Date.now();
+    knownPendingRequestIds.add(newId);
     asset.requests.unshift({
-      id: 'REQ-' + Date.now(),
+      id: newId,
       type: 'part',
       title: `طلب قطعة غيار خاصة: ${name}`,
       detail: note || 'طلب توفير قطعة غيار',
@@ -1837,7 +2539,8 @@
     document.getElementById('req-part-note').value = '';
     saveState();
     renderMachineRequests(asset);
-    showToast('تم إرسال طلب قطعة الغيار 🔔');
+    playNotificationSound();
+    showToast(t('toastPartReqSent'));
   }
 
   function renderMachineRequests(asset) {
@@ -1850,7 +2553,7 @@
     const isAdmin = currentRole === 'admin';
 
     if (reqs.length === 0) {
-      list.innerHTML = `<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد طلبات مسجلة على هذه المعدة.</div>`;
+      list.innerHTML = `<div class="card" style="text-align:center;color:var(--text-muted);">${t('noReqs')}</div>`;
       return;
     }
 
@@ -1859,16 +2562,16 @@
         <div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
             <span class="badge ${r.status === 'pending' ? 'badge-maintenance' : 'badge-operational'}">
-              ${r.status === 'pending' ? '⏳ قيد الانتظار' : '✅ تم الاستلام / التنفيذ'}
+              ${r.status === 'pending' ? t('reqPending') : t('reqDone')}
             </span>
             <strong style="font-size:0.95rem;">${r.title}</strong>
           </div>
           <div style="font-size:0.86rem;color:#cbd5e1;">${r.detail}</div>
-          <div style="font-size:0.76rem;color:var(--text-muted);margin-top:4px;">بواسطة: ${r.sender} • ${r.date}</div>
+          <div style="font-size:0.76rem;color:var(--text-muted);margin-top:4px;">${t('reqBy')} ${r.sender} • ${r.date}</div>
         </div>
         <div style="display:flex;gap:6px;">
-          ${canAccept && r.status === 'pending' ? `<button class="btn btn-emerald btn-sm" onclick="acceptRequest('${r.id}')">✔️ قبول / تم التنفيذ</button>` : ''}
-          ${isAdmin ? `<button class="btn btn-red btn-sm" onclick="deleteRequest('${r.id}')">حذف</button>` : ''}
+          ${canAccept && r.status === 'pending' ? `<button class="btn btn-emerald btn-sm" onclick="acceptRequest('${r.id}')">${t('acceptReqBtn')}</button>` : ''}
+          ${isAdmin ? `<button class="btn btn-red btn-sm" onclick="deleteRequest('${r.id}')">🗑️</button>` : ''}
         </div>
       </div>
     `).join('');
@@ -1881,7 +2584,7 @@
     req.status = 'completed';
     saveState();
     renderMachineRequests(asset);
-    showToast('تم تحديث حالة الطلب إلى مكتمل ✅');
+    showToast(t('toastReqCompleted'));
   }
 
   function deleteRequest(reqId) {
@@ -1890,7 +2593,6 @@
     asset.requests = asset.requests.filter(r => r.id !== reqId);
     saveState();
     renderMachineRequests(asset);
-    showToast('تم حذف الطلب');
   }
 
   /* Maintenance Logs & Comments */
@@ -1899,7 +2601,7 @@
     const tech = document.getElementById('log-tech-name').value.trim() || 'فني الصيانة';
     const type = document.getElementById('log-type').value;
     const details = document.getElementById('log-details').value.trim();
-    if (!details) { showToast('يرجى كتابة تفاصيل الصيانة', true); return; }
+    if (!details) { showToast(t('toastNeedLogDetails'), true); return; }
 
     asset.logs.unshift({
       id: 'LOG-' + Date.now(),
@@ -1911,7 +2613,7 @@
     document.getElementById('log-details').value = '';
     saveState();
     renderMachineLogsAndComments(asset);
-    showToast('تم إضافة سجل الصيانة بنجاح');
+    showToast(t('toastLogSaved'));
   }
 
   function addMachineComment() {
@@ -1929,7 +2631,7 @@
     document.getElementById('comment-text').value = '';
     saveState();
     renderMachineLogsAndComments(asset);
-    showToast('تم إضافة التعليق');
+    showToast(t('toastCommentAdded'));
   }
 
   function renderMachineLogsAndComments(asset) {
@@ -1943,7 +2645,7 @@
         </div>
         <div style="font-size:0.86rem;margin-top:4px;">${l.details}</div>
       </div>
-    `).join('') : `<div style="color:var(--text-muted);font-size:0.84rem;">لا توجد سجلات صيانة سابقة.</div>`;
+    `).join('') : `<div style="color:var(--text-muted);font-size:0.84rem;">${t('noLogs')}</div>`;
 
     const cmtEl = document.getElementById('machine-comments-list');
     cmtEl.innerHTML = (asset.comments && asset.comments.length) ? asset.comments.map(c => `
@@ -1954,7 +2656,7 @@
         </div>
         <div style="font-size:0.86rem;margin-top:4px;">${c.text}</div>
       </div>
-    `).join('') : `<div style="color:var(--text-muted);font-size:0.84rem;">لا توجد تعليقات.</div>`;
+    `).join('') : `<div style="color:var(--text-muted);font-size:0.84rem;">${t('noComments')}</div>`;
   }
 
   function deleteLog(id) {
@@ -1977,60 +2679,61 @@
     const hotel = state.hotels.find(h => h.id === asset.hotelId) || state.hotels[0];
     const now = new Date();
     const refNo = `RPT-${hotel.id}-${asset.code}-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
+    const isLtr = currentLang === 'en';
 
     const html = `
-      <div class="a4-paper">
+      <div class="a4-paper" dir="${isLtr ? 'ltr' : 'rtl'}" style="text-align:${isLtr ? 'left' : 'right'};">
         <!-- Header -->
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;">
           <div style="display:flex;align-items:center;gap:10px;">
             ${hotel.companyLogo ? `<img src="${hotel.companyLogo}" style="width:52px;height:52px;object-fit:contain;border-radius:8px;">` : ''}
             <div>
               <div style="font-weight:900;font-size:1.05rem;">${hotel.companyName || 'مؤسسة الأفق الهندسية'}</div>
-              <div style="font-size:0.82rem;color:#475569;">إدارة الصيانة الهندسية ومعدات المطابخ التجارية</div>
+              <div style="font-size:0.82rem;color:#475569;">${t('rptEngDept')}</div>
             </div>
           </div>
-          <div style="text-align:left;">
+          <div style="text-align:${isLtr ? 'right' : 'left'};">
             <div style="font-weight:900;font-size:1.05rem;">${hotel.name}</div>
             <div style="font-size:0.82rem;color:#475569;">${hotel.city || ''}</div>
           </div>
         </div>
 
         <div style="text-align:center;margin-bottom:14px;">
-          <h2 style="font-size:1.25rem;font-weight:900;">تقرير الحالة الفنية وآخر صيانة للمعدة</h2>
-          <div style="font-size:0.8rem;color:#475569;">رقم المرجع: ${refNo} | تاريخ الإصدار: ${now.toLocaleDateString('ar-EG')} - ${now.toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'})}</div>
+          <h2 style="font-size:1.25rem;font-weight:900;">${t('rptMachineTitle')}</h2>
+          <div style="font-size:0.8rem;color:#475569;">${t('rptRefNo')} ${refNo} | ${t('rptDate')} ${now.toLocaleDateString(currentLang === 'en' ? 'en-US' : 'ar-EG')} - ${now.toLocaleTimeString(currentLang === 'en' ? 'en-US' : 'ar-EG', {hour:'2-digit', minute:'2-digit'})}</div>
         </div>
 
         <!-- Machine Specs Table -->
         <table class="a4-table" style="margin-bottom:16px;">
           <tr>
-            <th style="width:20%;">اسم المعدة</th>
+            <th style="width:20%;">${t('rptMachineName')}</th>
             <td style="width:30%;font-weight:800;">${asset.name}</td>
-            <th style="width:20%;">كود المعدة</th>
+            <th style="width:20%;">${t('rptMachineCode')}</th>
             <td style="width:30%;font-weight:800;">${asset.code}</td>
           </tr>
           <tr>
-            <th>الموديل</th>
+            <th>${t('rptModel')}</th>
             <td>${asset.model || '-'}</td>
-            <th>الرقم التسلسلي</th>
+            <th>${t('rptSerial')}</th>
             <td>${asset.serial || '-'}</td>
           </tr>
           <tr>
-            <th>القسم / الموقع</th>
+            <th>${t('rptDept')}</th>
             <td>${asset.dept || '-'}</td>
-            <th>الحالة الفنية الحالية</th>
+            <th>${t('rptStatus')}</th>
             <td style="font-weight:900;">${getStatusText(asset.status)}</td>
           </tr>
         </table>
 
         <!-- Spare Parts -->
-        <h4 style="font-size:0.95rem;font-weight:900;margin-top:12px;">1. قطع الغيار المعتمدة للمعدة:</h4>
+        <h4 style="font-size:0.95rem;font-weight:900;margin-top:12px;">${t('rptSec1')}</h4>
         <table class="a4-table" style="margin-bottom:16px;">
           <thead>
             <tr>
-              <th>اسم القطعة</th>
-              <th>رقم القطعة</th>
-              <th>المواصفات</th>
-              <th>الرصيد بالمخزن</th>
+              <th>${t('rptPartName')}</th>
+              <th>${t('rptPartNo')}</th>
+              <th>${t('rptSpecs')}</th>
+              <th>${t('rptStock')}</th>
             </tr>
           </thead>
           <tbody>
@@ -2041,19 +2744,19 @@
                 <td>${p.specs || '-'}</td>
                 <td>${p.stock}</td>
               </tr>
-            `).join('') : `<tr><td colspan="4" style="text-align:center;">لا توجد قطع غيار مسجلة</td></tr>`}
+            `).join('') : `<tr><td colspan="4" style="text-align:center;">${t('rptNoParts')}</td></tr>`}
           </tbody>
         </table>
 
         <!-- Maintenance Logs -->
-        <h4 style="font-size:0.95rem;font-weight:900;">2. سجل الصيانة الفنية المنفذة:</h4>
+        <h4 style="font-size:0.95rem;font-weight:900;">${t('rptSec2')}</h4>
         <table class="a4-table" style="margin-bottom:18px;">
           <thead>
             <tr>
-              <th style="width:16%;">التاريخ</th>
-              <th style="width:22%;">نوع الصيانة</th>
-              <th style="width:20%;">الفني المنفذ</th>
-              <th>تفاصيل الأعمال المنفذة</th>
+              <th style="width:16%;">${t('rptDateCol')}</th>
+              <th style="width:22%;">${t('rptTypeCol')}</th>
+              <th style="width:20%;">${t('rptTechCol')}</th>
+              <th>${t('rptDetailsCol')}</th>
             </tr>
           </thead>
           <tbody>
@@ -2064,14 +2767,14 @@
                 <td>${l.tech}</td>
                 <td>${l.details}</td>
               </tr>
-            `).join('') : `<tr><td colspan="4" style="text-align:center;">لا توجد سجلات صيانة مسجلة</td></tr>`}
+            `).join('') : `<tr><td colspan="4" style="text-align:center;">${t('rptNoLogs')}</td></tr>`}
           </tbody>
         </table>
 
         <!-- Signatures -->
         <div style="display:flex;justify-content:space-between;margin-top:28px;padding-top:14px;border-top:1px dashed #94a3b8;font-size:0.85rem;">
-          <div>توقيع فني / مشرف الصيانة: ............................</div>
-          <div>اعتماد مسؤول الفندق: ............................</div>
+          <div>${t('rptSignTech')}</div>
+          <div>${t('rptSignResp')}</div>
         </div>
         <div style="text-align:center;font-size:0.75rem;color:#64748b;margin-top:14px;">
           ${hotel.reportFooter || ''}
@@ -2096,34 +2799,35 @@
 
     const now = new Date();
     const refNo = `SUM-${hotel.id}-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
+    const isLtr = currentLang === 'en';
 
     const html = `
-      <div class="a4-paper">
+      <div class="a4-paper" dir="${isLtr ? 'ltr' : 'rtl'}" style="text-align:${isLtr ? 'left' : 'right'};">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;">
           <div>
             <div style="font-weight:900;font-size:1.05rem;">${hotel.companyName || 'مؤسسة الأفق الهندسية'}</div>
-            <div style="font-size:0.82rem;color:#475569;">تقرير ملخص الحالة العامة لمعدات الفندق</div>
+            <div style="font-size:0.82rem;color:#475569;">${t('rptSumSub')}</div>
           </div>
-          <div style="text-align:left;">
+          <div style="text-align:${isLtr ? 'right' : 'left'};">
             <div style="font-weight:900;font-size:1.1rem;">${hotel.name}</div>
             <div style="font-size:0.82rem;color:#475569;">${hotel.city || ''}</div>
           </div>
         </div>
 
         <div style="text-align:center;margin-bottom:14px;">
-          <h2 style="font-size:1.22rem;font-weight:900;">التقرير المختصر للحالة العامة لمعدات المطابخ والمغاسل</h2>
-          <div style="font-size:0.8rem;color:#475569;">رقم المرجع: ${refNo} | التاريخ: ${now.toLocaleDateString('ar-EG')}</div>
+          <h2 style="font-size:1.22rem;font-weight:900;">${t('rptSumTitle')}</h2>
+          <div style="font-size:0.8rem;color:#475569;">${t('rptRefNo')} ${refNo} | ${t('rptDate')} ${now.toLocaleDateString(currentLang === 'en' ? 'en-US' : 'ar-EG')}</div>
         </div>
 
         <!-- Summary KPIs -->
         <table class="a4-table" style="margin-bottom:16px;text-align:center;">
           <thead>
             <tr>
-              <th style="text-align:center;">إجمالي المعدات</th>
-              <th style="text-align:center;">تعمل بكفاءة</th>
-              <th style="text-align:center;">تحت الصيانة / متابعة</th>
-              <th style="text-align:center;">لا تعمل / متوقفة</th>
-              <th style="text-align:center;">الطلبات المعلقة</th>
+              <th style="text-align:center;">${t('rptKpiTotal')}</th>
+              <th style="text-align:center;">${t('rptKpiOp')}</th>
+              <th style="text-align:center;">${t('rptKpiMaint')}</th>
+              <th style="text-align:center;">${t('rptKpiBroken')}</th>
+              <th style="text-align:center;">${t('rptKpiPending')}</th>
             </tr>
           </thead>
           <tbody>
@@ -2137,21 +2841,21 @@
           </tbody>
         </table>
 
-        <h4 style="font-size:0.95rem;font-weight:900;margin-bottom:6px;">بيان تفصيلي بمعدات الفندق وحالتها الفنية:</h4>
+        <h4 style="font-size:0.95rem;font-weight:900;margin-bottom:6px;">${t('rptDetailTitle')}</h4>
         <table class="a4-table">
           <thead>
             <tr>
               <th style="width:6%;">#</th>
-              <th style="width:12%;">الكود</th>
-              <th style="width:24%;">اسم المعدة والموديل</th>
-              <th style="width:20%;">القسم / الموقع</th>
-              <th style="width:16%;">الحالة الفنية</th>
-              <th>آخر صيانة مسجلة</th>
+              <th style="width:12%;">${t('rptCodeCol')}</th>
+              <th style="width:24%;">${t('rptNameModelCol')}</th>
+              <th style="width:20%;">${t('rptDept')}</th>
+              <th style="width:16%;">${t('rptStatus')}</th>
+              <th>${t('rptLastLogCol')}</th>
             </tr>
           </thead>
           <tbody>
             ${hotelAssets.length ? hotelAssets.map((a, idx) => {
-              const lastLog = (a.logs && a.logs[0]) ? `${a.logs[0].date}: ${a.logs[0].details}` : 'لا يوجد سجل بعد';
+              const lastLog = (a.logs && a.logs[0]) ? `${a.logs[0].date}: ${a.logs[0].details}` : t('rptNoLastLog');
               return `
                 <tr>
                   <td>${idx + 1}</td>
@@ -2162,13 +2866,13 @@
                   <td style="font-size:0.8rem;">${lastLog}</td>
                 </tr>
               `;
-            }).join('') : `<tr><td colspan="6" style="text-align:center;">لا توجد معدات مسجلة في هذا الفندق</td></tr>`}
+            }).join('') : `<tr><td colspan="6" style="text-align:center;">${t('rptNoHotelAssets')}</td></tr>`}
           </tbody>
         </table>
 
         <div style="display:flex;justify-content:space-between;margin-top:28px;padding-top:14px;border-top:1px dashed #94a3b8;font-size:0.85rem;">
-          <div>اعتماد مسؤول الفندق: ............................</div>
-          <div>توقيع مشرف الصيانة الهندسية: ............................</div>
+          <div>${t('rptSignResp')}</div>
+          <div>${t('rptSignTech')}</div>
         </div>
         <div style="text-align:center;font-size:0.75rem;color:#64748b;margin-top:12px;">
           ${hotel.reportFooter || ''}
@@ -2199,6 +2903,7 @@
     if (email.toLowerCase() === state.adminAuth.email.toLowerCase() && pass === state.adminAuth.password) {
       closeModal('modal-admin-login');
       currentRole = 'admin';
+      requestBrowserNotificationPermissionIfNeeded();
       showAdminDashboard();
     } else {
       document.getElementById('admin-login-error').style.display = 'block';
@@ -2616,6 +3321,7 @@
     if (params.get('hotel')) currentHotelId = params.get('hotel');
     if (params.get('asset')) currentAssetId = params.get('asset');
 
+    checkAndAlertNewRequestsForStaff();
     initWelcomePortal();
     connectFirestoreSync(state.firebaseConfig);
     if (params.get('admin') === '1') {
