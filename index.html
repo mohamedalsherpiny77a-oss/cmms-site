@@ -83,6 +83,10 @@
     .btn-block { width: 100%; }
 
     /* Form Controls */
+    select option {
+      background: #0b1220;
+      color: #f1f5f9;
+    }
     input, select, textarea {
       width: 100%;
       font-family: 'Cairo', sans-serif;
@@ -179,7 +183,7 @@
     /* Highlighted Company Brand Title */
     .company-hero-title {
       font-weight: 900;
-      font-size: 1.48rem;
+      font-size: 1.55rem;
       line-height: 1.25;
       background: linear-gradient(135deg, #ffffff 0%, #38bdf8 60%, #34d399 100%);
       -webkit-background-clip: text;
@@ -505,10 +509,13 @@
   <!-- MAIN CONTAINER -->
   <main class="container">
 
-    <!-- ================= 0. STANDALONE PWA APP LOGIN SCREEN ================= -->
-    <section id="view-app-login" class="hidden" style="max-width: 560px; margin: 18px auto;">
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
-        <span class="badge badge-operational">📱 تطبيق الوتين للصيانة المثبت (PWA)</span>
+    <!-- ================= 0. DEFAULT CENTERED COMPANY LOGIN SCREEN ================= -->
+    <section id="view-app-login" style="max-width: 520px; margin: 20px auto;">
+      <!-- Top Utility Strip: Install PWA + Language Switcher -->
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+        <button type="button" id="btn-install-pwa-main" class="btn btn-outline btn-sm" style="border-color: rgba(56,189,248,0.45); color: #38bdf8;" onclick="handleInstallAppClick()">
+          📲 تثبيت التطبيق على الهاتف / الكمبيوتر
+        </button>
         <div class="lang-switcher">
           <button type="button" class="lang-btn active" id="lang-btn-app-ar" onclick="setAppLanguage('ar')">عربي</button>
           <button type="button" class="lang-btn" id="lang-btn-app-en" onclick="setAppLanguage('en')">English</button>
@@ -516,81 +523,90 @@
         </div>
       </div>
 
-      <div class="card">
-        <!-- Prominent Company Logo & Name -->
+      <div class="card" style="padding: 26px 22px;">
+        <!-- (1) Centered Company Logo Box & Gradient Title -->
         <div style="text-align: center; padding-bottom: 18px; border-bottom: 1px solid var(--border-color); margin-bottom: 18px;">
-          <div id="app-login-company-logo" class="logo-box" style="width:76px;height:76px;border-radius:18px;margin:0 auto 10px;border-color:rgba(56,189,248,0.6);font-size:1.1rem;">شركة</div>
-          <div id="lbl-app-company-owner" style="font-size:0.8rem;color:#38bdf8;font-weight:800;">مالك الموقع وشركة الصيانة</div>
-          <h1 id="app-login-company-name" class="company-hero-title" style="font-size:1.65rem;margin-top:2px;">شركة الوتين للصيانة</h1>
-          <p id="lbl-app-login-sub" style="font-size:0.84rem;color:var(--text-muted);margin-top:4px;">
-            تسجيل دخول الموظفين والمهندسين وإدارة الفنادق (يُحفظ تلقائياً مع دعم الإشعارات الفورية)
+          <div id="app-login-company-logo" class="logo-box" style="width: 82px; height: 82px; border-radius: 20px; margin: 0 auto 12px; border-color: rgba(56,189,248,0.6); font-size: 1.2rem; box-shadow: 0 8px 24px rgba(14,165,233,0.22);">
+            شركة
+          </div>
+          <div id="lbl-app-company-owner" style="font-size: 0.8rem; color: #38bdf8; font-weight: 800;">مالك الموقع وشركة الصيانة</div>
+          <h1 id="app-login-company-name" class="company-hero-title" style="font-size: 1.72rem; margin-top: 2px;">شركة الوتين للصيانة</h1>
+          <p id="lbl-app-login-sub" style="font-size: 0.84rem; color: var(--text-muted); margin-top: 4px;">
+            نظام إدارة صيانة معدات المطابخ والمغاسل للفنادق
           </p>
         </div>
 
-        <!-- Role Selector (Technician, Engineer, Hotel Admin ONLY) -->
-        <div style="margin-bottom: 14px;">
-          <label id="lbl-app-role-select">اختر الصلاحية:</label>
+        <!-- (2) 3-Button Role Selector -->
+        <div style="margin-bottom: 16px;">
+          <label id="lbl-app-role-select" style="text-align: center; margin-bottom: 8px;">اختر الصلاحية للدخول:</label>
           <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
-            <button type="button" id="app-role-btn-technician" class="btn btn-primary btn-sm" onclick="selectAppLoginRole('technician')">🔧 فني</button>
-            <button type="button" id="app-role-btn-responsible" class="btn btn-outline btn-sm" onclick="selectAppLoginRole('responsible')">👷‍♂️ مهندس</button>
-            <button type="button" id="app-role-btn-hotel_admin" class="btn btn-outline btn-sm" onclick="selectAppLoginRole('hotel_admin')">🏨 فندق</button>
+            <button type="button" id="app-role-btn-technician" class="btn btn-primary btn-sm" style="padding: 10px 8px;" onclick="selectAppLoginRole('technician')">🔧 الفني</button>
+            <button type="button" id="app-role-btn-responsible" class="btn btn-outline btn-sm" style="padding: 10px 8px;" onclick="selectAppLoginRole('responsible')">👷‍♂️ المهندس</button>
+            <button type="button" id="app-role-btn-hotel_admin" class="btn btn-outline btn-sm" style="padding: 10px 8px;" onclick="selectAppLoginRole('hotel_admin')">🏨 إدارة الفندق</button>
           </div>
         </div>
 
-        <!-- Hotel Code / Number Input (for Technician / Engineer / Hotel Admin) -->
+        <!-- (3) Hotel Code Input with Live Matched Hotel Name Badge & 4-Digit PIN Password with Eye Toggle -->
         <div id="app-hotel-fields-box">
-          <div class="grid-2" style="margin-bottom: 12px;">
-            <div>
-              <label id="lbl-app-hotel-code">رقم / كود الفندق:</label>
-              <input type="text" id="app-hotel-code-input" list="app-hotels-datalist" placeholder="مثال: HTL-01" style="font-weight:800;text-transform:uppercase;" oninput="onAppHotelCodeInput()">
-              <datalist id="app-hotels-datalist"></datalist>
+          <div style="margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; flex-wrap: wrap;">
+              <label id="lbl-app-hotel-code" for="app-hotel-code-input" style="margin: 0;">كود الفندق:</label>
+              <span id="app-hotel-matched-name" class="badge badge-operational" style="font-size: 0.76rem; padding: 2px 10px;">
+                فندق الصفوة المكي (HTL-01)
+              </span>
             </div>
-            <div>
-              <label id="lbl-app-hotel-resolved">الفندق المطابق:</label>
-              <div id="app-hotel-matched-name" style="background:#0b1220;border:1px solid var(--border-color);border-radius:11px;padding:10px 12px;font-size:0.88rem;font-weight:800;color:#38bdf8;min-height:42px;">
-                فندق الصفوة المكي
-              </div>
-            </div>
+            <input type="text" id="app-hotel-code-input" list="app-hotels-datalist" placeholder="مثال: HTL-01" style="font-weight: 800; text-transform: uppercase; text-align: center; letter-spacing: 1px;" oninput="onAppHotelCodeInput()">
+            <datalist id="app-hotels-datalist"></datalist>
           </div>
 
           <div style="margin-bottom: 14px;">
-            <label id="lbl-app-pin">الرقم السري للفندق (PIN):</label>
-            <div style="position:relative;display:flex;align-items:center;"><input type="password" id="app-hotel-pin-input" maxlength="8" placeholder="••••" style="text-align:center;letter-spacing:5px;font-weight:900;padding-left:42px;" onkeydown="if(event.key==='Enter') submitAppLogin()"><button type="button" onclick="togglePasswordVisibility('app-hotel-pin-input', this)" style="position:absolute;left:10px;background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1rem;" title="إظهار / إخفاء كلمة المرور">👁</button></div>
+            <label id="lbl-app-pin" for="app-hotel-pin-input">الرقم السري للفندق (4 أرقام):</label>
+            <div style="position: relative; display: flex; align-items: center;">
+              <input type="password" id="app-hotel-pin-input" maxlength="8" placeholder="••••" style="text-align: center; letter-spacing: 6px; font-weight: 900; font-size: 1.05rem; padding-left: 42px; padding-right: 42px;" onkeydown="if(event.key==='Enter') submitAppLogin()">
+              <button type="button" onclick="togglePasswordVisibility('app-hotel-pin-input', this)" style="position: absolute; left: 12px; background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 1.05rem;" title="إظهار / إخفاء الرقم السري">👁</button>
+            </div>
           </div>
         </div>
 
-        <!-- Remember / Keep Logged In Checkbox -->
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;background:#0b1220;padding:10px 12px;border-radius:11px;border:1px solid var(--border-color);">
-          <label style="display:inline-flex;align-items:center;gap:8px;margin:0;cursor:pointer;color:#e2e8f0;font-size:0.85rem;">
-            <input type="checkbox" id="app-remember-me" checked style="width:18px;height:18px;">
-            <span id="lbl-app-remember">البقاء مسجلاً للدخول تلقائياً عند إعادة فتح التطبيق</span>
+        <!-- Session Persistence & Notifications Strip -->
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; background: #0b1220; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border-color);">
+          <label style="display: inline-flex; align-items: center; gap: 7px; margin: 0; cursor: pointer; color: #e2e8f0; font-size: 0.8rem;">
+            <input type="checkbox" id="app-remember-me" checked style="width: 16px; height: 16px;">
+            <span id="lbl-app-remember">حفظ الجلسة تلقائياً</span>
           </label>
-          <button type="button" class="btn btn-outline btn-sm" onclick="enablePhoneNotificationsExplicitly()">🔔 تفعيل الإشعارات</button>
+          <button type="button" id="btn-app-notif-perm" class="btn btn-outline btn-sm" style="padding: 4px 10px; font-size: 0.76rem;" onclick="enablePhoneNotificationsExplicitly()">🔔 تفعيل الإشعارات</button>
         </div>
 
-        <div id="app-login-error" style="color:#f87171;font-size:0.84rem;font-weight:700;margin-bottom:10px;display:none;">
-          بيانات الدخول أو رقم الفندق غير صحيح.
+        <div id="app-login-error" style="color: #f87171; font-size: 0.84rem; font-weight: 700; margin-bottom: 10px; text-align: center; display: none;">
+          كود الفندق أو الرقم السري غير صحيح.
         </div>
 
-        <button type="button" id="btn-app-login-submit" class="btn btn-emerald btn-block" style="padding:13px;font-size:1rem;" onclick="submitAppLogin()">
-          🔐 دخول التطبيق
+        <!-- (4) Emerald Login Button -->
+        <button type="button" id="btn-app-login-submit" class="btn btn-emerald btn-block" style="padding: 13px; font-size: 1.02rem;" onclick="submitAppLogin()">
+          تسجيل الدخول
         </button>
 
-        <div style="margin-top:12px;text-align:center;">
-          <button type="button" id="btn-open-qr-portal-from-app" class="btn btn-outline btn-sm" onclick="openQrWelcomeFromApp()">
-            📷 مسح باركود المعدة (QR) للزائر
+        <!-- (5) Bottom QR Barcode / Equipment Portal Button -->
+        <div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border-color); text-align: center;">
+          <button type="button" id="btn-open-qr-portal-from-app" class="btn btn-outline btn-block" style="padding: 11px; border-color: rgba(56,189,248,0.45); color: #38bdf8;" onclick="openQrWelcomeFromApp()">
+            📷 مسح الباركود (QR) / بوابة المعدات
           </button>
         </div>
       </div>
     </section>
 
     <!-- ================= 1. WELCOME PORTAL (QR SCAN LANDING) ================= -->
-    <section id="view-welcome" style="max-width: 680px; margin: 14px auto;">
-      <!-- Top Bar: Direct PWA App Install Button & Language Switcher -->
+    <section id="view-welcome" class="hidden" style="max-width: 680px; margin: 14px auto;">
+      <!-- Top Bar: Return to Hotel Code Login + Direct PWA Install + Language Switcher -->
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
-        <button type="button" id="btn-install-pwa" class="btn btn-outline btn-sm" style="border-color: rgba(56,189,248,0.45); color: #38bdf8;" onclick="handleInstallAppClick()">
-          📲 تثبيت التطبيق على الهاتف / الكمبيوتر
-        </button>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" id="btn-back-to-code-login" class="btn btn-primary btn-sm" onclick="backToCompanyCodeLogin()">
+            ⬅ العودة لتسجيل الدخول بكود الفندق
+          </button>
+          <button type="button" id="btn-install-pwa" class="btn btn-outline btn-sm" style="border-color: rgba(56,189,248,0.45); color: #38bdf8;" onclick="handleInstallAppClick()">
+            📲 تثبيت التطبيق
+          </button>
+        </div>
         <div class="lang-switcher">
           <button type="button" class="lang-btn active" id="lang-btn-welcome-ar" onclick="setAppLanguage('ar')">عربي</button>
           <button type="button" class="lang-btn" id="lang-btn-welcome-en" onclick="setAppLanguage('en')">English</button>
@@ -1369,7 +1385,6 @@
   <div id="toast-box" class="toast hidden"></div>
 
 <script>
-
   function togglePasswordVisibility(inputId, btnEl) {
     const inp = document.getElementById(inputId);
     if (!inp) return;
@@ -1503,6 +1518,8 @@
       dir: 'rtl',
       langAttr: 'ar',
       installAppBtn: '📲 تثبيت التطبيق على الهاتف / الكمبيوتر',
+      installShortBtn: '📲 تثبيت التطبيق',
+      backToCodeLoginBtn: '⬅ العودة لتسجيل الدخول بكود الفندق',
       pwaModalTitle: '📲 تثبيت التطبيق مباشرة على جهازك (بدون متجر)',
       pwaModalIntro: 'يعمل النظام كتطبيق مستقل (PWA) على الشاشة الرئيسية لهاتفك أو جهاز الكمبيوتر مع دعم إشعارات الصيانة الفورية:',
       pwaAndroidTitle: '🤖 هواتف أندرويد وكمبيوتر (Chrome / Edge):',
@@ -1512,21 +1529,21 @@
       pwaEnableNotifBtn: '🔔 تفعيل إشعارات الهاتف والصوت الآن',
       pwaCloseBtn: 'حسناً',
       appCompanyOwner: 'مالك الموقع وشركة الصيانة',
-      appLoginSub: 'تسجيل دخول الموظفين والمهندسين وإدارة الفنادق (يُحفظ تلقائياً مع دعم الإشعارات الفورية)',
-      appRoleSelect: 'اختر الصلاحية:',
-      appRoleTech: '🔧 فني',
-      appRoleResp: '👷‍♂️ مهندس',
-      appRoleHotelAdmin: '🏨 فندق',
+      appLoginSub: 'نظام إدارة صيانة معدات المطابخ والمغاسل للفنادق',
+      appRoleSelect: 'اختر الصلاحية للدخول:',
+      appRoleTech: '🔧 الفني',
+      appRoleResp: '👷‍♂️ المهندس',
+      appRoleHotelAdmin: '🏨 إدارة الفندق',
       visitorQrRequiredError: 'دخول الزائر متاح فقط عبر مسح باركود معدة محددة (QR).',
       visitorQrLockedNotice: '📷 دخول الزائر متاح فقط عبر مسح باركود المعدة (QR) — لا يُسمح بتحديد المعدات أو الفنادق يدوياً للزائر.',
-      appHotelCodeLabel: 'رقم / كود الفندق:',
-      appHotelResolvedLabel: 'الفندق المطابق:',
-      appPinLabel: 'الرقم السري للفندق (PIN):',
-      appRememberLabel: 'البقاء مسجلاً للدخول تلقائياً عند إعادة فتح التطبيق',
-      appLoginBtn: '🔐 دخول التطبيق',
-      appQrPortalBtn: '📷 مسح باركود المعدة (QR) للزائر',
-      appLoginError: 'رقم الفندق أو الرقم السري غير صحيح.',
-      hotelNotFound: 'رقم الفندق غير مسجل',
+      appHotelCodeLabel: 'كود الفندق:',
+      appPinLabel: 'الرقم السري للفندق (4 أرقام):',
+      appRememberLabel: 'حفظ الجلسة تلقائياً',
+      appNotifPermBtn: '🔔 تفعيل الإشعارات',
+      appLoginBtn: 'تسجيل الدخول',
+      appQrPortalBtn: '📷 مسح الباركود (QR) / بوابة المعدات',
+      appLoginError: 'كود الفندق أو الرقم السري غير صحيح.',
+      hotelNotFound: 'كود الفندق غير مسجل',
       welcomeCompany: 'مالك الموقع وشركة الصيانة',
       welcomeHotel: 'الفندق الحالي:',
       welcomeAsset: 'المعدة الممسوحة (QR):',
@@ -1672,6 +1689,8 @@
       dir: 'ltr',
       langAttr: 'en',
       installAppBtn: '📲 Install App on Phone / PC',
+      installShortBtn: '📲 Install App',
+      backToCodeLoginBtn: '⬅ Back to Hotel Code Login',
       pwaModalTitle: '📲 Install App Directly on Your Device (No Store)',
       pwaModalIntro: 'Install this system as a standalone app (PWA) on your phone home screen or desktop with instant maintenance alerts:',
       pwaAndroidTitle: '🤖 Android & Desktop (Chrome / Edge):',
@@ -1681,20 +1700,20 @@
       pwaEnableNotifBtn: '🔔 Enable Phone Notifications & Sound Now',
       pwaCloseBtn: 'Got it',
       appCompanyOwner: 'Site Owner & Maintenance Company',
-      appLoginSub: 'Staff, Engineer & Hotel Admin login (persisted automatically with instant alerts)',
-      appRoleSelect: 'Select Role:',
-      appRoleTech: '🔧 Tech',
-      appRoleResp: '👷‍♂️ Eng',
-      appRoleHotelAdmin: '🏨 Hotel',
+      appLoginSub: 'Smart Maintenance System for Commercial Kitchen & Laundry Equipment',
+      appRoleSelect: 'Select Role to Sign In:',
+      appRoleTech: '🔧 Technician',
+      appRoleResp: '👷‍♂️ Engineer',
+      appRoleHotelAdmin: '🏨 Hotel Admin',
       visitorQrRequiredError: 'Visitor access is allowed only by scanning a specific machine QR code.',
       visitorQrLockedNotice: '📷 Visitor access is allowed only via a scanned machine QR code — manual asset or hotel selection is disabled for visitors.',
-      appHotelCodeLabel: 'Hotel Number / Code:',
-      appHotelResolvedLabel: 'Matched Hotel:',
-      appPinLabel: 'Hotel PIN:',
-      appRememberLabel: 'Stay signed in automatically when reopening the app',
-      appLoginBtn: '🔐 Login to App',
-      appQrPortalBtn: '📷 Scan Machine QR (Visitor)',
-      appLoginError: 'Invalid hotel number or PIN.',
+      appHotelCodeLabel: 'Hotel Code:',
+      appPinLabel: 'Hotel PIN (4 digits):',
+      appRememberLabel: 'Keep me signed in',
+      appNotifPermBtn: '🔔 Enable Alerts',
+      appLoginBtn: 'Sign In',
+      appQrPortalBtn: '📷 Scan Barcode (QR) / Equipment Portal',
+      appLoginError: 'Invalid hotel code or PIN.',
       hotelNotFound: 'Hotel code not found',
       welcomeCompany: 'Site Owner & Maintenance Company',
       welcomeHotel: 'Current Hotel:',
@@ -1841,6 +1860,8 @@
       dir: 'rtl',
       langAttr: 'ur',
       installAppBtn: '📲 فون / کمپیوٹر پر ایپ انسٹال کریں',
+      installShortBtn: '📲 ایپ انسٹال کریں',
+      backToCodeLoginBtn: '⬅ ہوٹل کوڈ لاگ ان پر واپس جائیں',
       pwaModalTitle: '📲 بغیر ایپ اسٹور کے براہ راست ایپ انسٹال کریں',
       pwaModalIntro: 'فوری مینٹیننس الرٹس کے ساتھ اس سسٹم کو اپنے فون یا کمپیوٹر کی ہوم اسکرین پر ایپ (PWA) کے طور پر انسٹال کریں:',
       pwaAndroidTitle: '🤖 اینڈرائیڈ اور کمپیوٹر (Chrome / Edge):',
@@ -1850,20 +1871,20 @@
       pwaEnableNotifBtn: '🔔 فون نوٹیفکیشن اور آواز ابھی فعال کریں',
       pwaCloseBtn: 'ٹھیک ہے',
       appCompanyOwner: 'سائٹ مالک اور مینٹیننس کمپنی',
-      appLoginSub: 'اسٹاف، انجینئر اور ہوٹل ایڈمن لاگ ان (فوری الرٹس کے ساتھ محفوظ رہتا ہے)',
-      appRoleSelect: 'کردار منتخب کریں:',
+      appLoginSub: 'ہوٹلوں کے کچن اور لانڈری آلات کی مینٹیننس کا اسمارٹ نظام',
+      appRoleSelect: 'داخل ہونے کے لیے کردار منتخب کریں:',
       appRoleTech: '🔧 ٹیکنیشن',
       appRoleResp: '👷‍♂️ انجینئر',
-      appRoleHotelAdmin: '🏨 ہوٹل',
+      appRoleHotelAdmin: '🏨 ہوٹل ایڈمن',
       visitorQrRequiredError: 'وزیٹر کا داخلہ صرف مخصوص مشین کا QR کوڈ اسکین کرنے پر ممکن ہے۔',
       visitorQrLockedNotice: '📷 وزیٹر کا داخلہ صرف مشین کا QR کوڈ اسکین کرنے پر ممکن ہے — وزیٹر کے لیے دستی انتخاب بند ہے۔',
-      appHotelCodeLabel: 'ہوٹل نمبر / کوڈ:',
-      appHotelResolvedLabel: 'متعلقہ ہوٹل:',
-      appPinLabel: 'ہوٹل پن (PIN):',
-      appRememberLabel: 'ایپ دوبارہ کھولنے پر خودکار لاگ ان رہیں',
-      appLoginBtn: '🔐 ایپ میں داخل ہوں',
-      appQrPortalBtn: '📷 وزیٹر کے لیے مشین QR اسکین کریں',
-      appLoginError: 'ہوٹل نمبر یا پن کوڈ درست نہیں ہے۔',
+      appHotelCodeLabel: 'ہوٹل کوڈ:',
+      appPinLabel: 'ہوٹل پن (4 ہندسے):',
+      appRememberLabel: 'لاگ ان محفوظ رکھیں',
+      appNotifPermBtn: '🔔 الرٹس فعال کریں',
+      appLoginBtn: 'لاگ ان کریں',
+      appQrPortalBtn: '📷 بارکوڈ (QR) اسکین / آلات پورٹل',
+      appLoginError: 'ہوٹل کوڈ یا پن کوڈ درست نہیں ہے۔',
       hotelNotFound: 'ہوٹل کوڈ درج نہیں ہے',
       welcomeCompany: 'سائٹ مالک اور مینٹیننس کمپنی',
       welcomeHotel: 'موجودہ ہوٹل:',
@@ -1954,7 +1975,7 @@
       commentsHeading: '💬 تبصرے اور نوٹس',
       noComments: 'کوئی تبصرہ موجود نہیں۔',
       reportModalTitle: '📄 سرکاری رپورٹ کا پیش نظارہ (A4)',
-      reportModalSub: 'پرنٹ کرنے یا براؤزر سے PDF محفوظ کرنے کے لیے تیار',
+      reportModalSub: 'پرنٹ کرنے یا براؤزر سے PDF محفوظ کرنے لیے تیار',
       actualPrintBtn: '🖨️ پرنٹ / PDF محفوظ کریں',
       closeBtn: 'بند کریں',
       footerPrefix: 'جملہ حقوق محفوظ ہیں ',
@@ -2043,7 +2064,9 @@
     const setHtml = (id, val) => { const el = document.getElementById(id); if (el) el.innerHTML = val; };
     const setPh = (id, val) => { const el = document.getElementById(id); if (el) el.placeholder = val; };
 
-    setText('btn-install-pwa', t('installAppBtn'));
+    setText('btn-install-pwa-main', t('installAppBtn'));
+    setText('btn-install-pwa', t('installShortBtn'));
+    setText('btn-back-to-code-login', t('backToCodeLoginBtn'));
     setText('pwa-modal-title', t('pwaModalTitle'));
     setText('pwa-modal-intro', t('pwaModalIntro'));
     setText('pwa-android-title', t('pwaAndroidTitle'));
@@ -2061,9 +2084,9 @@
     setText('app-role-btn-hotel_admin', t('appRoleHotelAdmin'));
     setText('visitor-qr-lock-notice', t('visitorQrLockedNotice'));
     setText('lbl-app-hotel-code', t('appHotelCodeLabel'));
-    setText('lbl-app-hotel-resolved', t('appHotelResolvedLabel'));
     setText('lbl-app-pin', t('appPinLabel'));
     setText('lbl-app-remember', t('appRememberLabel'));
+    setText('btn-app-notif-perm', t('appNotifPermBtn'));
     setText('btn-app-login-submit', t('appLoginBtn'));
     setText('btn-open-qr-portal-from-app', t('appQrPortalBtn'));
     setText('app-login-error', t('appLoginError'));
@@ -2397,6 +2420,8 @@
     triggerSystemAlert(alertTitle, alertBody, latest.id);
   }
 
+  const FIREBASE_CONFIG_REV = '2026-12-16-r2';
+
   const DEFAULT_FIREBASE_CONFIG_OBJ = {
     apiKey: "AIzaSyCJwSELe8ml2eRH9kmRT3zox0Iny4eFsWo",
     authDomain: "maintenance-and-monitoring.firebaseapp.com",
@@ -2597,7 +2622,7 @@
 
     if (!document.getElementById('view-app-login').classList.contains('hidden')) {
       initStandaloneAppLoginView();
-    } else if (currentRole === 'welcome') {
+    } else if (!document.getElementById('view-welcome').classList.contains('hidden')) {
       initWelcomePortal();
     } else if (!document.getElementById('view-machine').classList.contains('hidden')) {
       updateTopbar();
@@ -2807,7 +2832,7 @@
     reader.readAsDataURL(file);
   }
 
-  /* ================= STANDALONE PWA LOGIN VIEW ================= */
+  /* ================= DEFAULT CENTERED COMPANY LOGIN VIEW ================= */
   function findHotelByCodeOrId(codeInput) {
     const clean = String(codeInput || '').trim().toLowerCase();
     if (!clean) return null;
@@ -2861,10 +2886,10 @@
     if (matched) {
       currentHotelId = matched.id;
       badgeEl.textContent = `${matched.name} (${matched.hotelCode || matched.id})`;
-      badgeEl.style.color = '#34d399';
+      badgeEl.className = 'badge badge-operational';
     } else {
       badgeEl.textContent = t('hotelNotFound');
-      badgeEl.style.color = '#f87171';
+      badgeEl.className = 'badge badge-broken';
     }
   }
 
@@ -2916,7 +2941,12 @@
     goToWelcomePortal();
   }
 
-  /* ================= WELCOME PORTAL ================= */
+  function backToCompanyCodeLogin() {
+    currentRole = 'welcome';
+    initStandaloneAppLoginView();
+  }
+
+  /* ================= WELCOME PORTAL (QR SCAN LANDING) ================= */
   function initWelcomePortal() {
     applyLanguageTexts();
     document.getElementById('view-app-login').classList.add('hidden');
@@ -3075,11 +3105,7 @@
   function logoutPersistentSession() {
     clearPersistentSession();
     currentRole = 'welcome';
-    if (isStandaloneAppMode()) {
-      initStandaloneAppLoginView();
-    } else {
-      goToWelcomePortal();
-    }
+    initStandaloneAppLoginView();
   }
 
   /* ================= TOPBAR & NOTIFICATION BELL ================= */
@@ -4051,15 +4077,12 @@
     openModal('modal-admin-login');
   }
 
-
   function isRealFirebaseApiKey(key) {
     const k = String(key || '').trim();
     if (!k || k.length < 25) return false;
     if (/^(AIzaSyDummy|YOUR_|DEMO_|TEST_|FAKE_)/i.test(k)) return false;
     return true;
   }
-
-  const FIREBASE_CONFIG_REV = '2026-12-16-r2';
 
   function getFirebaseAuthInstance() {
     try {
@@ -4158,7 +4181,6 @@
     if (saveBtn) saveBtn.classList.remove('hidden');
     showToast('تم فك قفل تعديل إعدادات Firebase بنجاح');
   }
-
 
   function showAdminDashboard() {
     currentRole = 'admin';
@@ -4537,19 +4559,18 @@
     const hId = document.getElementById('sec-hotel-select').value;
     const h = state.hotels.find(x => x.id === hId);
     if (!h) return;
-    const hCode = document.getElementById('sec-hotel-code').value.trim() || h.id;
+    const newCode = document.getElementById('sec-hotel-code').value.trim() || h.id;
     const techP = document.getElementById('sec-tech-pin').value.trim() || h.techPinPlain || '1111';
     const respP = document.getElementById('sec-resp-pin').value.trim() || h.respPinPlain || '2222';
     const mgmtP = document.getElementById('sec-mgmt-pin').value.trim() || h.mgmtPinPlain || '5555';
 
-    h.hotelCode = hCode;
+    h.hotelCode = newCode;
     h.techPinPlain = techP;
     h.techPin = await hashSecretAsync(techP);
     h.respPinPlain = respP;
     h.respPin = await hashSecretAsync(respP);
     h.mgmtPinPlain = mgmtP;
     h.mgmtPin = await hashSecretAsync(mgmtP);
-
     saveState();
     showToast('تم حفظ رقم الفندق والأرقام السرية بنجاح');
   }
@@ -4557,151 +4578,177 @@
   function saveBaseUrl() {
     state.baseUrl = document.getElementById('cloud-base-url').value.trim();
     saveState();
-    showToast('تم حفظ الرابط الأساسي للموقع');
+    showToast('تم حفظ الرابط الأساسي لتوليد الباركود');
   }
 
   function copyDirectAdminLink() {
     const base = (state.baseUrl || window.location.href.split('?')[0]).replace(/\/$/, '');
-    const link = `${base}?admin=1`;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(link).catch(() => {});
-    }
-    showToast('تم نسخ رابط الإدارة: ' + link);
+    const adminUrl = `${base}?admin=1`;
+    navigator.clipboard?.writeText(adminUrl);
+    showToast('تم نسخ رابط الإدارة: ' + adminUrl);
   }
 
   function saveFirebaseConfig() {
     const raw = document.getElementById('firebase-config-input').value.trim();
     const parsed = parseFirebaseConfigInput(raw);
-    if (raw && (!parsed || !parsed.projectId || !isRealFirebaseApiKey(parsed.apiKey))) {
-      showToast('صيغة إعدادات Firebase غير مكتملة، تأكد من وجود apiKey و projectId', true);
+    if (!parsed || !parsed.projectId || !isRealFirebaseApiKey(parsed.apiKey)) {
+      showToast('صيغة إعدادات Firebase غير صحيحة — تأكد من لصق firebaseConfig كامل', true);
       return;
     }
-    state.firebaseConfig = parsed ? JSON.stringify(parsed) : '';
-    document.getElementById('firebase-config-input').value = state.firebaseConfig;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    state.firebaseConfig = JSON.stringify(parsed);
+    saveState();
     connectFirestoreSync(state.firebaseConfig);
-    pushStateToFirestore();
-    showToast('تم حفظ إعدادات Firebase وتفعيل المزامنة السحابية ✅');
+    showToast('تم حفظ إعدادات السحابة وتفعيل المزامنة الحية');
   }
 
-  /* Seed 10 Hotels & 100 Assets for Stress Testing */
-  function seed10Hotels100Assets() {
-    const sampleNames = [
-      'غسالة أطباق هوبرت', 'فرن كومبي ستيمر', 'قلاية كهربائية مزدوجة', 'جريل شواية ستانلس',
-      'فريزر أرضي تجميد', 'ثلاجة تبريد 4 أبواب', 'عجانة مخبز 60 لتر', 'مربع أرز بخاري',
-      'ماكينة ثلج 250 كجم', 'غسالة ملابس صناعية'
+  /* 10 Hotels x 100 Assets Scale Test Generator */
+  async function seed10Hotels100Assets() {
+    const hotelNames = [
+      'فندق الصفوة المكي', 'فندق دار التوحيد', 'فندق ساعة مكة فيرمونت', 'فندق بولمان زمزم', 'فندق سويس أوتيل',
+      'فندق موفنبيك هاجر', 'فندق هيلتون المؤتمرات', 'فندق حياة ريجنسي', 'فندق أنجم مكة', 'فندق كونراد جبل عمر'
     ];
-    const compName = state.hotels[0]?.companyName || 'شركة الوتين للصيانة';
-    const compLogo = state.hotels[0]?.companyLogo || '';
+    const machineTemplates = [
+      { name: 'مربع أرز ستانلس', prefix: 'RW', model: 'RW-2026', dept: 'المطبخ الساخن' },
+      { name: 'غسالة أطباق هوبرت', prefix: 'DW', model: 'HOBART-AMX', dept: 'قسم الاستيوارد' },
+      { name: 'فرن كومبي ستيمر راشنال', prefix: 'OV', model: 'RATIONAL-iCombi', dept: 'المطبخ الرئيسي' },
+      { name: 'قلاية ضغط بروستد', prefix: 'FRY', model: 'HENNY-PENNY', dept: 'قسم الوجبات' },
+      { name: 'ثلاجة تبريد 4 أبواب', prefix: 'CH', model: 'FOSTER-PRO', dept: 'التحضير البارد' },
+      { name: 'غسالة ملابس صناعية 50 كجم', prefix: 'WM', model: 'PRIMUS-RX', dept: 'المغسلة المركزية' },
+      { name: 'مجفف ملابس بخاري', prefix: 'DR', model: 'ELECTROLUX-T5', dept: 'المغسلة المركزية' },
+      { name: 'مكواة رول ملايات', prefix: 'IR', model: 'GIRBAU-PB', dept: 'قسم الكي' },
+      { name: 'صانعة ثلج مكعبات', prefix: 'IC', model: 'SCOTSMAN-MV', dept: 'البوفيه والمشروبات' },
+      { name: 'عجانة حلواني 60 لتر', prefix: 'MX', model: 'HOBART-HL600', dept: 'المخبز والحلواني' }
+    ];
 
-    for (let i = 1; i <= 10; i++) {
-      const hId = 'HTL-SEED-' + i;
-      if (!state.hotels.some(h => h.id === hId)) {
-        state.hotels.push({
-          id: hId,
-          hotelCode: 'HTL-S' + i,
-          name: `فندق مجموعة الحرم ${i}`,
-          city: 'مكة المكرمة',
-          hotelLogo: '',
-          companyName: compName,
-          companyLogo: compLogo,
-          welcomeMsg: `بوابة الصيانة الذكية — فندق مجموعة الحرم ${i}`,
-          reportFooter: 'معتمد من قسم الصيانة الهندسية',
-          techPin: hashSecretSyncFallback('1111'),
-          techPinPlain: '1111',
-          respPin: hashSecretSyncFallback('2222'),
-          respPinPlain: '2222',
-          mgmtPin: hashSecretSyncFallback('5555'),
-          mgmtPinPlain: '5555'
+    const defaultCompName = state.hotels[0]?.companyName || 'شركة الوتين للصيانة';
+    const defaultCompLogo = state.hotels[0]?.companyLogo || '';
+
+    state.hotels = [];
+    state.assets = [];
+    const statuses = ['operational', 'operational', 'operational', 'maintenance', 'broken'];
+
+    for (let i = 0; i < 10; i++) {
+      const hId = `HTL-${String(i + 1).padStart(2, '0')}`;
+      state.hotels.push({
+        id: hId,
+        hotelCode: hId,
+        name: hotelNames[i],
+        city: 'مكة المكرمة',
+        hotelLogo: '',
+        companyName: defaultCompName,
+        companyLogo: defaultCompLogo,
+        welcomeMsg: `نظام الصيانة الذكي لمعدات المطابخ والمغاسل — ${hotelNames[i]}`,
+        reportFooter: 'معتمد من قسم الصيانة الهندسية ومعدات المطابخ',
+        techPin: await hashSecretAsync('1111'),
+        techPinPlain: '1111',
+        respPin: await hashSecretAsync('2222'),
+        respPinPlain: '2222',
+        mgmtPin: await hashSecretAsync('5555'),
+        mgmtPinPlain: '5555'
+      });
+
+      for (let j = 0; j < 10; j++) {
+        const tpl = machineTemplates[j];
+        state.assets.push({
+          id: `AST-${i + 1}${String(j + 1).padStart(2, '0')}`,
+          hotelId: hId,
+          name: tpl.name,
+          code: `${tpl.prefix}-${String(j + 1).padStart(2, '0')}`,
+          model: tpl.model,
+          dept: tpl.dept,
+          serial: `SN-${202600 + i * 10 + j}`,
+          power: '380V / 3Ph',
+          status: statuses[(i + j) % statuses.length],
+          image: '',
+          parts: [
+            { id: `PRT-${i}-${j}-1`, name: 'هيتر تسخين رئيسي', partNumber: `HT-${100 + j}`, specs: '380V', stock: 2, image: '' }
+          ],
+          requests: [],
+          logs: [
+            { id: `LOG-${i}-${j}`, tech: 'فريق الصيانة الهندسية', type: 'صيانة وقائية دورية', details: 'فحص شامل وتشغيل تجريبي.', date: '2026-12-10' }
+          ],
+          comments: []
         });
       }
-      for (let j = 1; j <= 10; j++) {
-        const aId = `AST-S-${i}-${j}`;
-        if (!state.assets.some(a => a.id === aId)) {
-          state.assets.push({
-            id: aId,
-            hotelId: hId,
-            name: sampleNames[(j - 1) % sampleNames.length],
-            code: `H${i}-EQ-${String(j).padStart(2, '0')}`,
-            model: `PRO-2026-${j}`,
-            dept: j <= 7 ? 'المطبخ الرئيسي' : 'المغسلة المركزية',
-            serial: `SN-${i}00${j}`,
-            power: '380V / 3Ph',
-            status: j === 5 ? 'maintenance' : (j === 9 ? 'broken' : 'operational'),
-            image: '',
-            parts: [{ id: `P-${i}-${j}`, name: 'هيتر تسخين قياسي', partNumber: `HT-${i}${j}`, specs: '380V', stock: 2, image: '' }],
-            requests: [],
-            logs: [{ id: `L-${i}-${j}`, tech: 'فريق الصيانة', type: 'فحص ومعايرة', details: 'تم الفحص الدوري والتأكد من التشغيل.', date: '2026-12-10' }],
-            comments: []
-          });
-        }
-      }
     }
+
+    currentHotelId = state.hotels[0].id;
+    currentAssetId = state.assets[0].id;
     saveState();
     showAdminDashboard();
-    showToast('تم توليد 10 فنادق و100 معدة بنجاح ⚡');
+    showToast('تم توليد 10 فنادق و 100 معدة بنجاح لاختبار الأداء!');
   }
 
-  /* URL Query Params, Persistent Session & Standalone App Boot */
+  /* ================= URL PARAMETER & PERSISTENT SESSION INITIALIZATION ================= */
   window.addEventListener('DOMContentLoaded', async () => {
     setupPwaManifestAndServiceWorker();
+
     state = await normalizeSecretsInState(state);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
 
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('hotel')) currentHotelId = params.get('hotel');
-    if (params.get('asset')) {
-      currentAssetId = params.get('asset');
-      if (state.assets.some(a => a.id === currentAssetId)) {
-        visitorQrScannedAssetId = currentAssetId;
-      }
-    }
-
-    renderFooterTexts();
+    applyLanguageTexts();
     connectFirestoreSync(state.firebaseConfig);
+    const params = new URLSearchParams(window.location.search);
+    const qHotel = params.get('hotel');
+    const qAsset = params.get('asset');
+    const qAdmin = params.get('admin');
 
-    const savedSession = loadPersistentSession();
-    const standaloneMode = isStandaloneAppMode();
-
-    if (savedSession && state.hotels.length) {
-      currentRole = savedSession.role;
-      if (savedSession.hotelId && state.hotels.some(h => h.id === savedSession.hotelId)) {
-        currentHotelId = savedSession.hotelId;
+    if (qHotel && state.hotels.some(h => h.id === qHotel)) {
+      currentHotelId = qHotel;
+    }
+    if (qAsset) {
+      const foundAsset = state.assets.find(a => a.id === qAsset);
+      if (foundAsset) {
+        currentAssetId = foundAsset.id;
+        currentHotelId = foundAsset.hotelId;
+        visitorQrScannedAssetId = foundAsset.id;
       }
-      if (savedSession.assetId && state.assets.some(a => a.id === savedSession.assetId)) {
-        currentAssetId = savedSession.assetId;
-      } else {
-        const hAsset = state.assets.find(a => a.hotelId === currentHotelId) || state.assets[0];
-        if (hAsset) currentAssetId = hAsset.id;
-      }
+    }
 
-      checkAndAlertNewRequestsForStaff();
-
-      if (currentRole === 'admin') {
+    if (qAdmin === '1') {
+      const savedSess = loadPersistentSession();
+      if (savedSess && savedSess.role === 'admin') {
         showAdminDashboard();
-      } else if (currentAssetId) {
-        openMachineWorkspace();
-      } else {
-        updateTopbar();
-        openHotelSummaryReport();
+        return;
       }
-    } else if (standaloneMode) {
-      currentRole = 'welcome';
       initStandaloneAppLoginView();
-    } else {
-      initWelcomePortal();
-      if (params.get('admin') === '1') {
-        openAdminLoginModal();
+      openAdminLoginModal();
+      return;
+    }
+
+    // If URL specifies ?asset= or ?hotel= (e.g. scanning QR sticker), open QR Welcome Portal directly
+    if (qAsset || qHotel) {
+      goToWelcomePortal();
+      return;
+    }
+
+    // Check saved session to keep staff signed in if they checked "حفظ الجلسة"
+    const savedSess = loadPersistentSession();
+    if (savedSess && savedSess.role) {
+      if (savedSess.role === 'admin') {
+        showAdminDashboard();
+        return;
+      }
+      const validHotel = state.hotels.find(h => h.id === savedSess.hotelId);
+      if (validHotel) {
+        currentRole = savedSess.role;
+        currentHotelId = validHotel.id;
+        const validAsset = state.assets.find(a => a.id === savedSess.assetId && a.hotelId === validHotel.id)
+          || state.assets.find(a => a.hotelId === validHotel.id);
+        if (validAsset) {
+          currentAssetId = validAsset.id;
+          openMachineWorkspace();
+          return;
+        } else if (currentRole === 'responsible' || currentRole === 'hotel_admin') {
+          updateTopbar();
+          openHotelSummaryReport();
+          return;
+        }
       }
     }
 
-    if (window.matchMedia) {
-      window.matchMedia('(display-mode: standalone)').addEventListener('change', (e) => {
-        if (e.matches && !loadPersistentSession() && (currentRole === 'welcome' || currentRole === 'visitor')) {
-          initStandaloneAppLoginView();
-        }
-      });
-    }
+    // Default Landing Screen: Centered Company Login Card
+    initStandaloneAppLoginView();
   });
 </script>
 </body>
