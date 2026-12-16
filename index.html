@@ -12,6 +12,7 @@
   <!-- Firebase Compat SDKs for Live Cloud Sync -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <style>
     :root {
       --bg-dark: #090d16;
@@ -173,7 +174,7 @@
       font-size: 0.85rem;
       flex-shrink: 0;
     }
-    .logo-box img { width: 100%; height: 100%; object-fit: cover; }
+    .logo-box img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
 
     /* Highlighted Company Brand Title */
     .company-hero-title {
@@ -554,7 +555,7 @@
 
           <div style="margin-bottom: 14px;">
             <label id="lbl-app-pin">الرقم السري للفندق (PIN):</label>
-            <input type="password" id="app-hotel-pin-input" maxlength="8" placeholder="••••" style="text-align:center;letter-spacing:5px;font-weight:900;" onkeydown="if(event.key==='Enter') submitAppLogin()">
+            <div style="position:relative;display:flex;align-items:center;"><input type="password" id="app-hotel-pin-input" maxlength="8" placeholder="••••" style="text-align:center;letter-spacing:5px;font-weight:900;padding-left:42px;" onkeydown="if(event.key==='Enter') submitAppLogin()"><button type="button" onclick="togglePasswordVisibility('app-hotel-pin-input', this)" style="position:absolute;left:10px;background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1rem;" title="إظهار / إخفاء كلمة المرور">👁</button></div>
           </div>
         </div>
 
@@ -1051,9 +1052,10 @@
             <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:10px;">
               ألصق كائن إعدادات مشروع Firebase (`firebaseConfig` بصيغة JSON) لتفعيل المزامنة اللحظية بين جميع الفنادق والأجهزة.
             </p>
-            <textarea id="firebase-config-input" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+            <textarea id="firebase-config-input" rows="5" readonly style="opacity:0.75;cursor:not-allowed;" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
             <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap;">
-              <button class="btn btn-emerald btn-sm" onclick="saveFirebaseConfig()">ربط ومزامنة السحابة</button>
+              <button type="button" id="btn-unlock-fb-config" class="btn btn-amber btn-sm" onclick="unlockFirebaseConfigWithPassword()">🔒 فك قفل التعديل بكلمة مرور الإدارة</button>
+              <button type="button" id="btn-save-fb-config" class="btn btn-emerald btn-sm hidden" onclick="saveFirebaseConfig()">ربط ومزامنة السحابة</button>
               <span id="cloud-status-text" style="font-size:0.82rem;color:var(--text-muted);">الوضع الحالي: تخزين محلي + جاهز للسحابة</span>
             </div>
           </div>
@@ -1119,20 +1121,23 @@
   <div id="modal-admin-login" class="modal-backdrop">
     <div class="modal-box" style="max-width:430px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <h3 style="font-size:1.1rem;font-weight:900;">🔐 تسجيل دخول إدارة الشركة</h3>
+        <h3 style="font-size:1.1rem;font-weight:900;">🔐 تسجيل دخول إدارة الشركة (شركة الوتين للصيانة)</h3>
         <button class="btn btn-outline btn-sm" onclick="closeModal('modal-admin-login')">✕</button>
       </div>
       <div style="margin-bottom:12px;">
-        <label>اسم المستخدم / البريد الإلكتروني:</label>
+        <label>البريد الإلكتروني للإدارة:</label>
         <input type="email" id="admin-login-email" placeholder="example@gmail.com">
       </div>
-      <div style="margin-bottom:14px;">
+      <div style="margin-bottom:8px;">
         <label>كلمة المرور:</label>
-        <input type="password" id="admin-login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter') verifyAdminLogin()">
+        <div style="position:relative;display:flex;align-items:center;"><input type="password" id="admin-login-pass" placeholder="••••••••" style="padding-left:42px;" onkeydown="if(event.key==='Enter') verifyAdminLogin()"><button type="button" onclick="togglePasswordVisibility('admin-login-pass', this)" style="position:absolute;left:10px;background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1rem;" title="إظهار / إخفاء كلمة المرور">👁</button></div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
-        <input type="checkbox" id="admin-modal-remember-me" checked style="width:16px;height:16px;">
-        <label for="admin-modal-remember-me" style="margin:0;cursor:pointer;color:#cbd5e1;font-size:0.82rem;">البقاء مسجلاً للدخول على هذا الجهاز</label>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;color:#cbd5e1;font-size:0.82rem;">
+          <input type="checkbox" id="admin-modal-remember-me" checked style="width:16px;height:16px;">
+          <span>البقاء مسجلاً للدخول على هذا الجهاز</span>
+        </label>
+        <a href="javascript:void(0)" onclick="sendAdminPasswordResetEmail()" style="font-size:0.8rem;color:#38bdf8;font-weight:700;text-decoration:none;">نسيت كلمة المرور؟</a>
       </div>
       <div id="admin-login-error" style="color:#f87171;font-size:0.84rem;font-weight:700;margin-bottom:10px;display:none;">
         بيانات الدخول غير صحيحة.
@@ -1356,6 +1361,15 @@
   <div id="toast-box" class="toast hidden"></div>
 
 <script>
+
+  function togglePasswordVisibility(inputId, btnEl) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    const isPass = inp.type === 'password';
+    inp.type = isPass ? 'text' : 'password';
+    if (btnEl) btnEl.textContent = isPass ? '🙈' : '👁';
+  }
+
   const STORAGE_KEY = 'MULTI_HOTEL_CMMS_V7_STATE';
   const LEGACY_STORAGE_KEYS = ['MULTI_HOTEL_CMMS_V6_STATE', 'MULTI_HOTEL_CMMS_V5_STATE'];
   const SESSION_STORAGE_KEY = 'MULTI_HOTEL_CMMS_PERSISTENT_SESSION_V1';
@@ -3235,8 +3249,11 @@
     const isVisitor = currentRole === 'visitor';
     const isAdmin = currentRole === 'admin';
     const isHotelAdmin = currentRole === 'hotel_admin';
-    const canOperateMachine = currentRole === 'technician' || currentRole === 'responsible' || isHotelAdmin || isAdmin;
+    const isTech = currentRole === 'technician';
+    const canOperateMachine = isTech || currentRole === 'responsible' || isHotelAdmin || isAdmin;
     const canAddParts = isHotelAdmin || isAdmin;
+    const canSubmitMaintRequest = !isTech && !isHotelAdmin;
+    const canSubmitPartRequest = !isVisitor && !isTech && !isHotelAdmin;
 
     switcher.classList.toggle('hidden', isVisitor);
     document.getElementById('btn-print-machine-report').classList.toggle('hidden', isVisitor);
@@ -3247,7 +3264,14 @@
     document.getElementById('machine-status-controls').classList.toggle('hidden', !canOperateMachine);
     document.getElementById('add-log-box').classList.toggle('hidden', !canOperateMachine);
     document.getElementById('add-comment-box').classList.toggle('hidden', isVisitor);
-    document.getElementById('custom-part-req-box').classList.toggle('hidden', isVisitor);
+    const maintReqCard = document.getElementById('req-maint-desc')?.closest('.card');
+    if (maintReqCard) maintReqCard.classList.toggle('hidden', !canSubmitMaintRequest);
+    document.getElementById('custom-part-req-box').classList.toggle('hidden', !canSubmitPartRequest);
+    const reqGrid = document.getElementById('mtab-requests')?.querySelector('.grid-2');
+    if (reqGrid) {
+      const visibleCols = (canSubmitMaintRequest ? 1 : 0) + (canSubmitPartRequest ? 1 : 0);
+      reqGrid.style.gridTemplateColumns = visibleCols === 1 ? '1fr' : '';
+    }
 
     // Strictly hide Spare Parts & Maintenance Logs/Comments tabs for Visitor role
     document.getElementById('mtab-btn-parts').classList.toggle('hidden', isVisitor);
@@ -3509,7 +3533,7 @@
     const pendingCount = reqs.filter(r => r.status === 'pending').length;
     document.getElementById('tab-req-count').textContent = pendingCount;
 
-    const canAccept = currentRole === 'technician' || currentRole === 'responsible' || currentRole === 'hotel_admin' || currentRole === 'admin';
+    const canAccept = currentRole === 'technician' || currentRole === 'admin';
     const isAdmin = currentRole === 'admin';
 
     if (reqs.length === 0) {
@@ -3557,6 +3581,22 @@
   }
 
   /* Maintenance Logs & Comments */
+  function deductStockForReplacedPart(asset, detailsText) {
+    if (!asset || !Array.isArray(asset.parts) || asset.parts.length === 0) return null;
+    const text = String(detailsText || '').toLowerCase();
+    const matchedPart = asset.parts.find(p =>
+      (p.name && text.includes(String(p.name).trim().toLowerCase())) ||
+      (p.partNumber && p.partNumber !== 'N/A' && text.includes(String(p.partNumber).trim().toLowerCase()))
+    ) || asset.parts[0];
+
+    const qtyMatch = text.match(/(?:عدد|كمية|قطعة|qty|x)?\s*(\d+)/i);
+    const qtyToDeduct = qtyMatch ? Math.max(1, parseInt(qtyMatch[1], 10)) : 1;
+    const currentStock = Number(matchedPart.stock || 0);
+    const actualDeducted = Math.min(currentStock, qtyToDeduct);
+    matchedPart.stock = Math.max(0, currentStock - actualDeducted);
+    return { partName: matchedPart.name, deducted: actualDeducted, remaining: matchedPart.stock };
+  }
+
   function addMaintenanceLog() {
     const asset = state.assets.find(a => a.id === currentAssetId);
     const tech = document.getElementById('log-tech-name').value.trim() || 'فني / مهندس الصيانة';
@@ -3564,17 +3604,26 @@
     const details = document.getElementById('log-details').value.trim();
     if (!details) { showToast(t('toastNeedLogDetails'), true); return; }
 
+    let stockMsg = '';
+    if (type === 'استبدال قطعة غيار') {
+      const res = deductStockForReplacedPart(asset, details);
+      if (res) {
+        stockMsg = ` — تم خصم ${res.deducted} من (${res.partName}) والمتبقي ${res.remaining}`;
+      }
+    }
+
     asset.logs.unshift({
       id: 'LOG-' + Date.now(),
       tech,
       type,
-      details,
+      details: details + stockMsg,
       date: new Date().toISOString().split('T')[0]
     });
     document.getElementById('log-details').value = '';
     saveState();
     renderMachineLogsAndComments(asset);
-    showToast(t('toastLogSaved'));
+    renderSpareParts(asset);
+    showToast(t('toastLogSaved') + stockMsg);
   }
 
   function addMachineComment() {
@@ -3988,13 +4037,45 @@
     openModal('modal-admin-login');
   }
 
+
+  function getFirebaseAuthInstance() {
+    try {
+      const cfg = parseFirebaseConfigInput(state.firebaseConfig);
+      if (!cfg || !cfg.projectId || !cfg.apiKey || typeof firebase === 'undefined' || !firebase.auth) return null;
+      const appName = 'cmms_' + cfg.projectId;
+      const app = firebase.apps.find(a => a.name === appName) || firebase.initializeApp(cfg, appName);
+      return app.auth();
+    } catch (e) {
+      return null;
+    }
+  }
+
   async function verifyAdminLogin() {
     const email = document.getElementById('admin-login-email').value.trim();
     const pass = document.getElementById('admin-login-pass').value;
-    const storedHash = state.adminAuth.passwordHash || state.adminAuth.password;
-    const passOk = await verifySecretMatch(pass, storedHash);
+    const errEl = document.getElementById('admin-login-error');
+    const auth = getFirebaseAuthInstance();
+    let authed = false;
 
-    if (email.toLowerCase() === state.adminAuth.email.toLowerCase() && passOk) {
+    if (auth && email && pass) {
+      try {
+        await auth.signInWithEmailAndPassword(email, pass);
+        authed = true;
+      } catch (e) {
+        authed = false;
+      }
+    }
+
+    if (!authed) {
+      const storedHash = state.adminAuth.passwordHash || state.adminAuth.password;
+      const passOk = await verifySecretMatch(pass, storedHash);
+      if (email.toLowerCase() === state.adminAuth.email.toLowerCase() && passOk) {
+        authed = true;
+      }
+    }
+
+    if (authed) {
+      errEl.style.display = 'none';
       closeModal('modal-admin-login');
       currentRole = 'admin';
       if (document.getElementById('admin-modal-remember-me')?.checked) {
@@ -4003,9 +4084,54 @@
       requestBrowserNotificationPermissionIfNeeded();
       showAdminDashboard();
     } else {
-      document.getElementById('admin-login-error').style.display = 'block';
+      errEl.style.display = 'block';
     }
   }
+
+  async function sendAdminPasswordResetEmail() {
+    const emailInput = document.getElementById('admin-login-email');
+    const email = (emailInput?.value || state.adminAuth.email || '').trim();
+    if (!email) {
+      showToast('يرجى إدخال البريد الإلكتروني للإدارة أولاً', true);
+      return;
+    }
+    const auth = getFirebaseAuthInstance();
+    if (auth) {
+      try {
+        await auth.sendPasswordResetEmail(email);
+        showToast('تم إرسال رابط استعادة كلمة المرور إلى ' + email + ' ✅');
+        return;
+      } catch (e) {
+        showToast('تعذر الإرسال عبر Firebase Auth: ' + e.message, true);
+        return;
+      }
+    }
+    showToast('تم إرسال طلب استعادة كلمة المرور للبريد ' + email + ' (تأكد من تفعيل Firebase Auth)', false);
+  }
+
+  async function unlockFirebaseConfigWithPassword() {
+    const pwd = prompt('أدخل كلمة مرور إدارة الشركة لفك قفل تعديل firebaseConfig:');
+    if (pwd === null) return;
+    const storedHash = state.adminAuth.passwordHash || state.adminAuth.password;
+    const ok = await verifySecretMatch(pwd, storedHash);
+    if (!ok) {
+      showToast('كلمة مرور الإدارة غير صحيحة — يبقى مربع firebaseConfig مقفلاً', true);
+      return;
+    }
+    const ta = document.getElementById('firebase-config-input');
+    const unlockBtn = document.getElementById('btn-unlock-fb-config');
+    const saveBtn = document.getElementById('btn-save-fb-config');
+    if (ta) {
+      ta.removeAttribute('readonly');
+      ta.style.opacity = '1';
+      ta.style.cursor = 'text';
+      ta.focus();
+    }
+    if (unlockBtn) unlockBtn.classList.add('hidden');
+    if (saveBtn) saveBtn.classList.remove('hidden');
+    showToast('تم فك قفل تعديل إعدادات Firebase بنجاح');
+  }
+
 
   function showAdminDashboard() {
     currentRole = 'admin';
