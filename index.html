@@ -2787,56 +2787,73 @@
     }
 
     try {
+      const auth = app.auth ? app.auth() : null;
       firestoreDb = app.firestore();
 
-      if (firestoreUnsubscribe) {
-        firestoreUnsubscribe();
-        firestoreUnsubscribe = null;
-      }
-
-      const docRef = firestoreDb.collection(FIRESTORE_DOC_PATH[0]).doc(FIRESTORE_DOC_PATH[1]);
-      firestoreUnsubscribe = docRef.onSnapshot(async (snap) => {
-        if (snap.exists) {
-          const remoteData = snap.data();
-          if (remoteData && Array.isArray(remoteData.hotels) && Array.isArray(remoteData.assets)) {
-            const remoteTs = remoteData.updatedAt ? Date.parse(remoteData.updatedAt) : 0;
-            const localTs = state.updatedAt ? Date.parse(state.updatedAt) : 0;
-            if (localTs && remoteTs && remoteTs < localTs) {
-              return;
-            }
-            const payload = await normalizeSecretsInState({
-              adminAuth: remoteData.adminAuth || state.adminAuth,
-              footerCompanyAfter: remoteData.footerCompanyAfter || state.footerCompanyAfter,
-              baseUrl: remoteData.baseUrl || state.baseUrl,
-              firebaseConfig: state.firebaseConfig,
-              updatedAt: remoteData.updatedAt || new Date().toISOString(),
-              hotels: remoteData.hotels,
-              assets: remoteData.assets
-            });
-            const sig = JSON.stringify({
-              hotels: payload.hotels,
-              assets: payload.assets,
-              baseUrl: payload.baseUrl,
-              footerCompanyAfter: payload.footerCompanyAfter
-            });
-            if (sig !== lastSyncedSignature) {
-              isApplyingRemoteState = true;
-              lastSyncedSignature = sig;
-              state = payload;
-              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-              updateNotificationBell();
-              checkAndAlertNewRequestsForStaff();
-              refreshActiveViewAfterSync();
-              isApplyingRemoteState = false;
-            }
-          }
-        } else if (!isApplyingRemoteState) {
-          pushStateToFirestore();
+      const attachListener = () => {
+        if (firestoreUnsubscribe) {
+          firestoreUnsubscribe();
+          firestoreUnsubscribe = null;
         }
-        if (statusEl) statusEl.textContent = 'المزامنة السحابية الحية نشطة (Firebase Firestore) ✅';
-      }, (err) => {
-        if (statusEl) statusEl.textContent = 'تنبيه السحابة: تحقق من قواعد Firestore (' + err.code + ')';
-      });
+
+        const docRef = firestoreDb.collection(FIRESTORE_DOC_PATH[0]).doc(FIRESTORE_DOC_PATH[1]);
+        firestoreUnsubscribe = docRef.onSnapshot(async (snap) => {
+          if (snap.exists) {
+            const remoteData = snap.data();
+            if (remoteData && Array.isArray(remoteData.hotels) && Array.isArray(remoteData.assets)) {
+              const remoteTs = remoteData.updatedAt ? Date.parse(remoteData.updatedAt) : 0;
+              const localTs = state.updatedAt ? Date.parse(state.updatedAt) : 0;
+              if (localTs && remoteTs && remoteTs < localTs) {
+                return;
+              }
+              const payload = await normalizeSecretsInState({
+                adminAuth: remoteData.adminAuth || state.adminAuth,
+                footerCompanyAfter: remoteData.footerCompanyAfter || state.footerCompanyAfter,
+                baseUrl: remoteData.baseUrl || state.baseUrl,
+                firebaseConfig: state.firebaseConfig,
+                updatedAt: remoteData.updatedAt || new Date().toISOString(),
+                hotels: remoteData.hotels,
+                assets: remoteData.assets
+              });
+              const sig = JSON.stringify({
+                hotels: payload.hotels,
+                assets: payload.assets,
+                baseUrl: payload.baseUrl,
+                footerCompanyAfter: payload.footerCompanyAfter
+              });
+              if (sig !== lastSyncedSignature) {
+                isApplyingRemoteState = true;
+                lastSyncedSignature = sig;
+                state = payload;
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                updateNotificationBell();
+                checkAndAlertNewRequestsForStaff();
+                refreshActiveViewAfterSync();
+                isApplyingRemoteState = false;
+              }
+            }
+          } else if (!isApplyingRemoteState) {
+            pushStateToFirestore();
+          }
+          if (statusEl) statusEl.textContent = 'المزامنة السحابية الحية نشطة (Firebase Firestore) ✅';
+        }, (err) => {
+          if (statusEl) statusEl.textContent = 'تنبيه السحابة: تحقق من قواعد Firestore (' + err.code + ')';
+        });
+      };
+
+      if (auth) {
+        if (auth.currentUser) {
+          attachListener();
+        } else {
+          auth.signInAnonymously().then(() => {
+            attachListener();
+          }).catch((authErr) => {
+            if (statusEl) statusEl.textContent = 'فعّل Anonymous Auth في Firebase (' + authErr.code + ')';
+          });
+        }
+      } else {
+        attachListener();
+      }
     } catch (err) {
       if (statusEl) statusEl.textContent = 'خطأ في تهيئة Firebase: ' + err.message;
     }
