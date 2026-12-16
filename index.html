@@ -993,6 +993,10 @@
               <label>اسم المستخدم / البريد الإلكتروني للإدارة:</label>
               <input type="email" id="sec-admin-email">
             </div>
+            <div style="margin-bottom:10px;">
+              <label>رقم الجوال للإدارة:</label>
+              <input type="tel" id="sec-admin-phone" placeholder="مثال: 05XXXXXXXX أو +9665XXXXXXXX">
+            </div>
             <div style="margin-bottom:12px;">
               <label>كلمة المرور الجديدة:</label>
               <input type="text" id="sec-admin-pass" placeholder="اتركه فارغاً للإبقاء على الحالية">
@@ -1124,9 +1128,13 @@
         <h3 style="font-size:1.1rem;font-weight:900;">🔐 تسجيل دخول إدارة الشركة (شركة الوتين للصيانة)</h3>
         <button class="btn btn-outline btn-sm" onclick="closeModal('modal-admin-login')">✕</button>
       </div>
-      <div style="margin-bottom:12px;">
+      <div style="margin-bottom:10px;">
         <label>البريد الإلكتروني للإدارة:</label>
         <input type="email" id="admin-login-email" placeholder="example@gmail.com">
+      </div>
+      <div style="margin-bottom:12px;">
+        <label>رقم الجوال (اختياري):</label>
+        <input type="tel" id="admin-login-phone" placeholder="مثال: 05XXXXXXXX أو +9665XXXXXXXX">
       </div>
       <div style="margin-bottom:8px;">
         <label>كلمة المرور:</label>
@@ -2395,13 +2403,14 @@
     projectId: "maintenance-and-monitoring",
     storageBucket: "maintenance-and-monitoring.firebasestorage.app",
     messagingSenderId: "508607987056",
-    appId: "1:508607987056:web:9f1b9da3c0f50843f923b5",
-    measurementId: "G-XDHHWEYH60"
+    appId: "1:508607987056:web:c8d3c581d519a1dff923b5",
+    measurementId: "G-FB78E8254D"
   };
 
   const DEFAULT_STATE = {
     adminAuth: {
       email: 'mohamedalsherpiny77a@gmail.com',
+      phone: '',
       passwordHash: hashSecretSyncFallback('Esraa. 990')
     },
     footerCompanyAfter: 'الوتين للصيانة',
@@ -2598,7 +2607,7 @@
   function connectFirestoreSync(rawConfig) {
     const cfg = parseFirebaseConfigInput(rawConfig || state.firebaseConfig);
     const statusEl = document.getElementById('cloud-status-text');
-    if (!cfg || !cfg.projectId || !cfg.apiKey) {
+    if (!cfg || !cfg.projectId || !isRealFirebaseApiKey(cfg.apiKey)) {
       if (statusEl) statusEl.textContent = 'الوضع الحالي: تخزين محلي (أدخل إعدادات Firebase صحيحة)';
       return;
     }
@@ -4033,15 +4042,23 @@
   function openAdminLoginModal() {
     document.getElementById('admin-login-error').style.display = 'none';
     document.getElementById('admin-login-email').value = '';
+    const phEl = document.getElementById('admin-login-phone'); if (phEl) phEl.value = '';
     document.getElementById('admin-login-pass').value = '';
     openModal('modal-admin-login');
   }
 
 
+  function isRealFirebaseApiKey(key) {
+    const k = String(key || '').trim();
+    if (!k || k.length < 25) return false;
+    if (/^(AIzaSyDummy|YOUR_|DEMO_|TEST_|FAKE_)/i.test(k)) return false;
+    return true;
+  }
+
   function getFirebaseAuthInstance() {
     try {
       const cfg = parseFirebaseConfigInput(state.firebaseConfig);
-      if (!cfg || !cfg.projectId || !cfg.apiKey || typeof firebase === 'undefined' || !firebase.auth) return null;
+      if (!cfg || !cfg.projectId || !isRealFirebaseApiKey(cfg.apiKey) || typeof firebase === 'undefined' || !firebase.auth) return null;
       const appName = 'cmms_' + cfg.projectId;
       const app = firebase.apps.find(a => a.name === appName) || firebase.initializeApp(cfg, appName);
       return app.auth();
@@ -4067,9 +4084,13 @@
     }
 
     if (!authed) {
+      const phoneInput = (document.getElementById('admin-login-phone')?.value || '').replace(/\s+/g, '');
+      const savedPhone = (state.adminAuth.phone || '').replace(/\s+/g, '');
       const storedHash = state.adminAuth.passwordHash || state.adminAuth.password;
       const passOk = await verifySecretMatch(pass, storedHash);
-      if (email.toLowerCase() === state.adminAuth.email.toLowerCase() && passOk) {
+      const emailMatch = email && email.toLowerCase() === (state.adminAuth.email || '').toLowerCase();
+      const phoneMatch = phoneInput && savedPhone && phoneInput === savedPhone;
+      if ((emailMatch || phoneMatch) && passOk) {
         authed = true;
       }
     }
@@ -4102,11 +4123,11 @@
         showToast('تم إرسال رابط استعادة كلمة المرور إلى ' + email + ' ✅');
         return;
       } catch (e) {
-        showToast('تعذر الإرسال عبر Firebase Auth: ' + e.message, true);
+        showToast('تعذر الإرسال عبر Firebase Auth: ' + (e && e.message ? e.message : e), true);
         return;
       }
     }
-    showToast('تم إرسال طلب استعادة كلمة المرور للبريد ' + email + ' (تأكد من تفعيل Firebase Auth)', false);
+    showToast('تم تسجيل طلب استعادة كلمة المرور للبريد ' + email + ' (تأكد من صحة مفتاح Firebase API Key وتفعيل Email/Password في Firebase Auth)', false);
   }
 
   async function unlockFirebaseConfigWithPassword() {
@@ -4160,6 +4181,7 @@
     document.getElementById('footer-after-preview').textContent = state.footerCompanyAfter || 'الوتين للصيانة';
 
     document.getElementById('sec-admin-email').value = state.adminAuth.email;
+    document.getElementById('sec-admin-phone').value = state.adminAuth.phone || '';
     document.getElementById('sec-admin-pass').value = '';
     document.getElementById('cloud-base-url').value = state.baseUrl || '';
     document.getElementById('firebase-config-input').value = state.firebaseConfig || '';
@@ -4481,9 +4503,11 @@
 
   async function saveAdminCredentials() {
     const email = document.getElementById('sec-admin-email').value.trim();
+    const phone = document.getElementById('sec-admin-phone').value.trim();
     const pass = document.getElementById('sec-admin-pass').value.trim();
     if (!email) { showToast('يرجى إدخال البريد الإلكتروني للإدارة', true); return; }
     state.adminAuth.email = email;
+    state.adminAuth.phone = phone;
     if (pass) {
       state.adminAuth.passwordHash = await hashSecretAsync(pass);
       delete state.adminAuth.password;
@@ -4542,7 +4566,7 @@
   function saveFirebaseConfig() {
     const raw = document.getElementById('firebase-config-input').value.trim();
     const parsed = parseFirebaseConfigInput(raw);
-    if (raw && (!parsed || !parsed.projectId || !parsed.apiKey)) {
+    if (raw && (!parsed || !parsed.projectId || !isRealFirebaseApiKey(parsed.apiKey))) {
       showToast('صيغة إعدادات Firebase غير مكتملة، تأكد من وجود apiKey و projectId', true);
       return;
     }
