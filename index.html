@@ -2548,19 +2548,23 @@
       }
       if (saved) {
         const parsed = JSON.parse(saved);
+        const keepCustomFb = parsed.firebaseConfigRev === FIREBASE_CONFIG_REV && parsed.firebaseConfig;
         return {
           ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
           ...parsed,
+          firebaseConfigRev: FIREBASE_CONFIG_REV,
           adminAuth: { ...DEFAULT_STATE.adminAuth, ...(parsed.adminAuth || {}) },
           footerCompanyAfter: parsed.footerCompanyAfter || DEFAULT_STATE.footerCompanyAfter,
           baseUrl: parsed.baseUrl || DEFAULT_STATE.baseUrl,
-          firebaseConfig: parsed.firebaseConfig || DEFAULT_STATE.firebaseConfig,
+          firebaseConfig: keepCustomFb ? parsed.firebaseConfig : DEFAULT_STATE.firebaseConfig,
           hotels: Array.isArray(parsed.hotels) && parsed.hotels.length ? parsed.hotels : DEFAULT_STATE.hotels,
           assets: Array.isArray(parsed.assets) ? parsed.assets : DEFAULT_STATE.assets
         };
       }
     } catch (e) {}
-    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    const fresh = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    fresh.firebaseConfigRev = FIREBASE_CONFIG_REV;
+    return fresh;
   }
 
   function parseFirebaseConfigInput(raw) {
@@ -4055,11 +4059,13 @@
     return true;
   }
 
+  const FIREBASE_CONFIG_REV = '2026-12-16-r2';
+
   function getFirebaseAuthInstance() {
     try {
       const cfg = parseFirebaseConfigInput(state.firebaseConfig);
       if (!cfg || !cfg.projectId || !isRealFirebaseApiKey(cfg.apiKey) || typeof firebase === 'undefined' || !firebase.auth) return null;
-      const appName = 'cmms_' + cfg.projectId;
+      const appName = 'cmms_' + cfg.projectId + '_' + String(cfg.apiKey).slice(-6);
       const app = firebase.apps.find(a => a.name === appName) || firebase.initializeApp(cfg, appName);
       return app.auth();
     } catch (e) {
