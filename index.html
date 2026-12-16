@@ -13,6 +13,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
   <style>
     :root {
       --bg-dark: #090d16;
@@ -1033,15 +1034,15 @@
             <div class="grid-3" style="gap:8px;margin-bottom:12px;">
               <div>
                 <label>PIN الفني:</label>
-                <input type="text" id="sec-tech-pin" maxlength="8">
+                <input type="password" id="sec-tech-pin" maxlength="8" placeholder="•••• (بدون تغيير)">
               </div>
               <div>
                 <label>PIN المهندس:</label>
-                <input type="text" id="sec-resp-pin" maxlength="8">
+                <input type="password" id="sec-resp-pin" maxlength="8" placeholder="•••• (بدون تغيير)">
               </div>
               <div>
                 <label>PIN إدارة الفندق:</label>
-                <input type="text" id="sec-mgmt-pin" maxlength="8">
+                <input type="password" id="sec-mgmt-pin" maxlength="8" placeholder="•••• (بدون تغيير)">
               </div>
             </div>
             <button class="btn btn-emerald" onclick="saveHotelPins()">حفظ رقم الفندق والأرقام السرية</button>
@@ -1116,19 +1117,19 @@
       </div>
 
       <div style="background:#0f172a;border:1px solid var(--border-color);border-radius:12px;padding:12px;margin-bottom:14px;">
-        <div style="font-size:0.88rem;font-weight:800;margin-bottom:8px;color:#38bdf8;">🔐 عرض وتغيير أرقام PIN الخاصة بهذا الفندق</div>
+        <div style="font-size:0.88rem;font-weight:800;margin-bottom:8px;color:#38bdf8;">🔐 تحديث أرقام PIN الخاصة بهذا الفندق (اترك الحقل فارغاً للإبقاء على الرقم الحالي)</div>
         <div class="grid-3" style="gap:8px;">
           <div>
             <label>PIN الفني:</label>
-            <input type="text" id="hmgmt-tech-pin" maxlength="8">
+            <input type="password" id="hmgmt-tech-pin" maxlength="8" placeholder="•••• (بدون تغيير)">
           </div>
           <div>
             <label>PIN المهندس:</label>
-            <input type="text" id="hmgmt-resp-pin" maxlength="8">
+            <input type="password" id="hmgmt-resp-pin" maxlength="8" placeholder="•••• (بدون تغيير)">
           </div>
           <div>
             <label>PIN إدارة الفندق:</label>
-            <input type="text" id="hmgmt-self-pin" maxlength="8">
+            <input type="password" id="hmgmt-self-pin" maxlength="8" placeholder="•••• (بدون تغيير)">
           </div>
         </div>
       </div>
@@ -1401,6 +1402,46 @@
   const LANG_STORAGE_KEY = 'MULTI_HOTEL_CMMS_LANG';
   const MAX_IMAGE_BYTES = 150 * 1024; // 150 KB ceiling
 
+  /* ================= SECURITY: HTML & URL SANITIZATION ================= */
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeImageUrl(url) {
+    const val = String(url || '').trim();
+    if (!val) return '';
+    if (/^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,[a-zA-Z0-9+/=]+$/i.test(val)) {
+      return val;
+    }
+    try {
+      const parsed = new URL(val, window.location.origin);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.href;
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  function setBadgeElementStatus(el, status) {
+    if (!el) return;
+    if (status === 'operational') {
+      el.className = 'badge badge-operational';
+      el.textContent = t('statusOp');
+    } else if (status === 'maintenance') {
+      el.className = 'badge badge-maintenance';
+      el.textContent = t('statusMaint');
+    } else {
+      el.className = 'badge badge-broken';
+      el.textContent = t('statusBroken');
+    }
+  }
+
+
   /* ================= PASSWORD HASHING (SHA-256) ================= */
   async function hashSecretAsync(raw) {
     const str = String(raw || '');
@@ -1444,29 +1485,38 @@
     if (st.adminAuth) {
       if (st.adminAuth.password && !st.adminAuth.password.startsWith('sha256:')) {
         st.adminAuth.passwordHash = await hashSecretAsync(st.adminAuth.password);
-        delete st.adminAuth.password;
       } else if (!st.adminAuth.passwordHash) {
         st.adminAuth.passwordHash = await hashSecretAsync('Esraa. 990');
       }
+      delete st.adminAuth.password;
     }
     if (Array.isArray(st.hotels)) {
       for (const h of st.hotels) {
         if (!h.hotelCode) h.hotelCode = h.id;
         if (h.techPin && !h.techPin.startsWith('sha256:')) {
-          h.techPinPlain = h.techPinPlain || h.techPin;
+          h.techPin = await hashSecretAsync(h.techPin);
+        } else if (!h.techPin && h.techPinPlain) {
           h.techPin = await hashSecretAsync(h.techPinPlain);
+        } else if (!h.techPin) {
+          h.techPin = await hashSecretAsync('1111');
         }
         if (h.respPin && !h.respPin.startsWith('sha256:')) {
-          h.respPinPlain = h.respPinPlain || h.respPin;
+          h.respPin = await hashSecretAsync(h.respPin);
+        } else if (!h.respPin && h.respPinPlain) {
           h.respPin = await hashSecretAsync(h.respPinPlain);
+        } else if (!h.respPin) {
+          h.respPin = await hashSecretAsync('2222');
         }
         if (h.mgmtPin && !h.mgmtPin.startsWith('sha256:')) {
-          h.mgmtPinPlain = h.mgmtPinPlain || h.mgmtPin;
+          h.mgmtPin = await hashSecretAsync(h.mgmtPin);
+        } else if (!h.mgmtPin && h.mgmtPinPlain) {
           h.mgmtPin = await hashSecretAsync(h.mgmtPinPlain);
         } else if (!h.mgmtPin) {
-          h.mgmtPinPlain = '5555';
           h.mgmtPin = await hashSecretAsync('5555');
         }
+        delete h.techPinPlain;
+        delete h.respPinPlain;
+        delete h.mgmtPinPlain;
       }
     }
     return st;
@@ -2453,11 +2503,8 @@
         welcomeMsg: 'مرحباً بك في بوابة الصيانة الذكية لمعدات المطابخ والمغاسل — امسح الباركود لمتابعة حالة المعدة أو طلب الصيانة.',
         reportFooter: 'معتمد من قسم الصيانة الهندسية ومعدات المطابخ — نسخة رسمية',
         techPin: hashSecretSyncFallback('1111'),
-        techPinPlain: '1111',
         respPin: hashSecretSyncFallback('2222'),
-        respPinPlain: '2222',
         mgmtPin: hashSecretSyncFallback('5555'),
-        mgmtPinPlain: '5555'
       },
       {
         id: 'HTL-02',
@@ -2470,11 +2517,8 @@
         welcomeMsg: 'نظام الصيانة الوقائية والإصلاحية لمعدات المطابخ المركزية.',
         reportFooter: 'معتمد من إدارة الهندسة والصيانة',
         techPin: hashSecretSyncFallback('3333'),
-        techPinPlain: '3333',
         respPin: hashSecretSyncFallback('4444'),
-        respPinPlain: '4444',
         mgmtPin: hashSecretSyncFallback('6666'),
-        mgmtPinPlain: '6666'
       }
     ],
     assets: [
@@ -2633,26 +2677,31 @@
     }
   }
 
-  function connectFirestoreSync(rawConfig) {
+  function getUnifiedFirebaseApp(rawConfig) {
     const cfg = parseFirebaseConfigInput(rawConfig || state.firebaseConfig);
-    const statusEl = document.getElementById('cloud-status-text');
-    if (!cfg || !cfg.projectId || !isRealFirebaseApiKey(cfg.apiKey)) {
-      if (statusEl) statusEl.textContent = 'الوضع الحالي: تخزين محلي (أدخل إعدادات Firebase صحيحة)';
-      return;
+    if (!cfg || !cfg.projectId || !isRealFirebaseApiKey(cfg.apiKey)) return null;
+    if (typeof firebase === 'undefined') return null;
+    const appName = 'cmms_' + cfg.projectId + '_' + String(cfg.apiKey).slice(-6);
+    try {
+      return firebase.app(appName);
+    } catch (e) {
+      try {
+        return firebase.initializeApp(cfg, appName);
+      } catch (e2) {
+        return null;
+      }
     }
-    if (typeof firebase === 'undefined') {
-      if (statusEl) statusEl.textContent = 'تعذر تحميل مكتبة Firebase من الشبكة';
+  }
+
+  function connectFirestoreSync(rawConfig) {
+    const app = getUnifiedFirebaseApp(rawConfig);
+    const statusEl = document.getElementById('cloud-status-text');
+    if (!app) {
+      if (statusEl) statusEl.textContent = 'الوضع الحالي: تخزين محلي (أدخل إعدادات Firebase صحيحة)';
       return;
     }
 
     try {
-      const appName = 'cmms_' + cfg.projectId;
-      let app;
-      try {
-        app = firebase.app(appName);
-      } catch (e) {
-        app = firebase.initializeApp(cfg, appName);
-      }
       firestoreDb = app.firestore();
 
       if (firestoreUnsubscribe) {
@@ -2665,11 +2714,17 @@
         if (snap.exists) {
           const remoteData = snap.data();
           if (remoteData && Array.isArray(remoteData.hotels) && Array.isArray(remoteData.assets)) {
+            const remoteTs = remoteData.updatedAt ? Date.parse(remoteData.updatedAt) : 0;
+            const localTs = state.updatedAt ? Date.parse(state.updatedAt) : 0;
+            if (localTs && remoteTs && remoteTs < localTs) {
+              return;
+            }
             const payload = await normalizeSecretsInState({
               adminAuth: remoteData.adminAuth || state.adminAuth,
               footerCompanyAfter: remoteData.footerCompanyAfter || state.footerCompanyAfter,
               baseUrl: remoteData.baseUrl || state.baseUrl,
               firebaseConfig: state.firebaseConfig,
+              updatedAt: remoteData.updatedAt || new Date().toISOString(),
               hotels: remoteData.hotels,
               assets: remoteData.assets
             });
@@ -2705,14 +2760,26 @@
   function pushStateToFirestore() {
     if (!firestoreDb || isApplyingRemoteState) return;
     try {
+      const nowIso = new Date().toISOString();
+      state.updatedAt = nowIso;
       const cleanPayload = JSON.parse(JSON.stringify({
         adminAuth: state.adminAuth,
         footerCompanyAfter: state.footerCompanyAfter,
         baseUrl: state.baseUrl,
         hotels: state.hotels,
         assets: state.assets,
-        updatedAt: new Date().toISOString()
+        updatedAt: nowIso
       }));
+      if (Array.isArray(cleanPayload.hotels)) {
+        cleanPayload.hotels.forEach(h => {
+          delete h.techPinPlain;
+          delete h.respPinPlain;
+          delete h.mgmtPinPlain;
+        });
+      }
+      if (cleanPayload.adminAuth) {
+        delete cleanPayload.adminAuth.password;
+      }
       lastSyncedSignature = JSON.stringify({
         hotels: cleanPayload.hotels,
         assets: cleanPayload.assets,
@@ -2767,10 +2834,10 @@
   /* ================= MINIATURE PREVIEW & ≤150KB AUTO COMPRESSION ================= */
   function renderMiniPreview(inputId, previewBoxId, fallbackEmoji) {
     const box = document.getElementById(previewBoxId);
-    const val = (document.getElementById(inputId)?.value || '').trim();
+    const val = sanitizeImageUrl(document.getElementById(inputId)?.value || '');
     if (!box) return;
     if (val) {
-      box.innerHTML = `<img src="${val}" alt="معاينة">`;
+      box.innerHTML = `<img src="${escapeHtml(val)}" alt="معاينة">`;
     } else {
       box.textContent = fallbackEmoji || '🖼️';
     }
@@ -2812,6 +2879,18 @@
     encodeStep();
   }
 
+  async function tryUploadToFirebaseStorage(dataUrl) {
+    try {
+      const app = getUnifiedFirebaseApp();
+      if (!app || typeof firebase === 'undefined' || !firebase.storage) return '';
+      const storageRef = app.storage().ref().child('cmms_uploads/img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '.jpg');
+      await storageRef.putString(dataUrl, 'data_url');
+      return await storageRef.getDownloadURL();
+    } catch (e) {
+      return '';
+    }
+  }
+
   function handleImageFileUpload(inputEl, targetInputId, previewBoxId = '', fallbackEmoji = '🖼️') {
     const file = inputEl.files && inputEl.files[0];
     if (!file) return;
@@ -2819,12 +2898,15 @@
     reader.onload = function(e) {
       const img = new Image();
       img.onload = function() {
-        compressImageTo150KB(img, (compressedUrl, byteSize) => {
+        compressImageTo150KB(img, async (compressedUrl, byteSize) => {
           const target = document.getElementById(targetInputId);
-          if (target) target.value = compressedUrl;
+          let finalUrl = compressedUrl;
+          const cloudUrl = await tryUploadToFirebaseStorage(compressedUrl);
+          if (cloudUrl) finalUrl = cloudUrl;
+          if (target) target.value = finalUrl;
           if (previewBoxId) renderMiniPreview(targetInputId, previewBoxId, fallbackEmoji);
           const kb = Math.max(1, Math.round(byteSize / 1024));
-          showToast(`تم ضغط الصورة تلقائياً (${kb} KB)`);
+          showToast(cloudUrl ? `تم رفع الصورة للسحابة بنجاح (${kb} KB) ☁️` : `تم ضغط الصورة تلقائياً (${kb} KB)`);
         });
       };
       img.src = e.target.result;
@@ -2856,10 +2938,11 @@
 
     document.getElementById('app-login-company-name').textContent = compName;
     const logoBox = document.getElementById('app-login-company-logo');
-    logoBox.innerHTML = compLogo ? `<img src="${compLogo}" alt="شعار الشركة">` : 'شركة';
+    const safeCompLogo = sanitizeImageUrl(compLogo);
+    logoBox.innerHTML = safeCompLogo ? `<img src="${escapeHtml(safeCompLogo)}" alt="شعار الشركة">` : 'شركة';
 
     const dl = document.getElementById('app-hotels-datalist');
-    dl.innerHTML = state.hotels.map(h => `<option value="${h.hotelCode || h.id}">${h.name}</option>`).join('');
+    dl.innerHTML = state.hotels.map(h => `<option value="${escapeHtml(h.hotelCode || h.id)}">${escapeHtml(h.name)}</option>`).join('');
 
     const codeInput = document.getElementById('app-hotel-code-input');
     if (!codeInput.value.trim() && primaryHotel) {
@@ -2951,7 +3034,7 @@
     applyLanguageTexts();
     document.getElementById('view-app-login').classList.add('hidden');
     const hotelSel = document.getElementById('welcome-hotel-select');
-    hotelSel.innerHTML = state.hotels.map(h => `<option value="${h.id}">${h.name}</option>`).join('');
+    hotelSel.innerHTML = state.hotels.map(h => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join('');
     if (!state.hotels.some(h => h.id === currentHotelId) && state.hotels.length) {
       currentHotelId = state.hotels[0].id;
     }
@@ -2970,15 +3053,17 @@
     document.getElementById('welcome-custom-msg').textContent = hotel.welcomeMsg || '';
 
     const compLogo = document.getElementById('welcome-company-logo');
-    compLogo.innerHTML = hotel.companyLogo ? `<img src="${hotel.companyLogo}" alt="شعار الشركة">` : 'شركة';
+    const safeWCompLogo = sanitizeImageUrl(hotel.companyLogo);
+    compLogo.innerHTML = safeWCompLogo ? `<img src="${escapeHtml(safeWCompLogo)}" alt="شعار الشركة">` : 'شركة';
 
     const hotelLogo = document.getElementById('welcome-hotel-logo');
-    hotelLogo.innerHTML = hotel.hotelLogo ? `<img src="${hotel.hotelLogo}" alt="شعار الفندق">` : 'فندق';
+    const safeWHotelLogo = sanitizeImageUrl(hotel.hotelLogo);
+    hotelLogo.innerHTML = safeWHotelLogo ? `<img src="${escapeHtml(safeWHotelLogo)}" alt="شعار الفندق">` : 'فندق';
 
     const hotelAssets = state.assets.filter(a => a.hotelId === hotel.id);
     const assetSel = document.getElementById('welcome-asset-select');
     if (hotelAssets.length) {
-      assetSel.innerHTML = hotelAssets.map(a => `<option value="${a.id}">${a.name} (${a.code})</option>`).join('');
+      assetSel.innerHTML = hotelAssets.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${escapeHtml(a.code)})</option>`).join('');
       if (resetAsset || !hotelAssets.some(a => a.id === currentAssetId)) {
         currentAssetId = hotelAssets[0].id;
       }
@@ -3002,8 +3087,9 @@
       document.getElementById('welcome-asset-meta-label').textContent =
         `${t('modelPrefix')} ${asset.model || '-'} • ${t('deptPrefix')} ${asset.dept || '-'}`;
 
-      if (asset.image) {
-        imgEl.src = asset.image;
+      const safeWAssetImg = sanitizeImageUrl(asset.image);
+      if (safeWAssetImg) {
+        imgEl.src = safeWAssetImg;
         imgEl.classList.remove('hidden');
         emojiEl.classList.add('hidden');
       } else {
@@ -3011,8 +3097,7 @@
         emojiEl.classList.remove('hidden');
       }
 
-      document.getElementById('welcome-asset-status-badge').outerHTML =
-        getStatusBadgeHtml(asset.status).replace('class="badge', 'id="welcome-asset-status-badge" class="badge');
+      setBadgeElementStatus(document.getElementById('welcome-asset-status-badge'), asset.status);
     } else {
       document.getElementById('welcome-asset-title').textContent = t('noAssetSelected');
       document.getElementById('welcome-asset-code-label').textContent = `${t('codePrefix')} -`;
@@ -3104,6 +3189,10 @@
 
   function logoutPersistentSession() {
     clearPersistentSession();
+    try {
+      const fbAuth = getFirebaseAuthInstance();
+      if (fbAuth && fbAuth.currentUser) fbAuth.signOut().catch(() => {});
+    } catch (e) {}
     currentRole = 'welcome';
     initStandaloneAppLoginView();
   }
@@ -3120,11 +3209,13 @@
 
     const compLogoEl = document.getElementById('topbar-company-logo');
     if (compLogoEl) {
-      compLogoEl.innerHTML = hotel?.companyLogo ? `<img src="${hotel.companyLogo}" alt="شعار الشركة">` : 'شركة';
+      const safeTbComp = sanitizeImageUrl(hotel?.companyLogo);
+      compLogoEl.innerHTML = safeTbComp ? `<img src="${escapeHtml(safeTbComp)}" alt="شعار الشركة">` : 'شركة';
     }
 
     const logoEl = document.getElementById('topbar-hotel-logo');
-    logoEl.innerHTML = hotel?.hotelLogo ? `<img src="${hotel.hotelLogo}" alt="شعار الفندق">` : (currentRole === 'admin' ? '👑' : 'فندق');
+    const safeTbHotel = sanitizeImageUrl(hotel?.hotelLogo);
+    logoEl.innerHTML = safeTbHotel ? `<img src="${escapeHtml(safeTbHotel)}" alt="شعار الفندق">` : (currentRole === 'admin' ? '👑' : 'فندق');
 
     const roleNames = {
       visitor: t('roleVisitor'),
@@ -3194,16 +3285,16 @@
       listEl.innerHTML = `<div style="padding:18px;text-align:center;color:var(--text-muted);font-size:0.84rem;">${t('bellEmpty')}</div>`;
     } else {
       listEl.innerHTML = items.map(item => `
-        <div onclick="jumpToRequest('${item.hotelId}', '${item.assetId}')" style="padding:10px;border-radius:10px;background:#0f172a;border:1px solid #24324d;margin-bottom:7px;cursor:pointer;">
+        <div onclick="jumpToRequest('${escapeHtml(item.hotelId)}', '${escapeHtml(item.assetId)}')" style="padding:10px;border-radius:10px;background:#0f172a;border:1px solid #24324d;margin-bottom:7px;cursor:pointer;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
             <span style="font-size:0.74rem;font-weight:800;color:${item.req.type === 'part' ? '#34d399' : '#fbbf24'};">
               ${item.req.type === 'part' ? t('partReqBadge') : t('maintReqBadge')}
             </span>
-            <span style="font-size:0.72rem;color:var(--text-muted);">${item.assetCode}</span>
+            <span style="font-size:0.72rem;color:var(--text-muted);">${escapeHtml(item.assetCode)}</span>
           </div>
-          <div style="font-weight:800;font-size:0.84rem;">${item.assetName}</div>
-          <div style="font-size:0.78rem;color:#cbd5e1;">${item.req.title}</div>
-          <div style="font-size:0.72rem;color:var(--primary);margin-top:3px;">🏨 ${item.hotelName}</div>
+          <div style="font-weight:800;font-size:0.84rem;">${escapeHtml(item.assetName)}</div>
+          <div style="font-size:0.78rem;color:#cbd5e1;">${escapeHtml(item.req.title)}</div>
+          <div style="font-size:0.72rem;color:var(--primary);margin-top:3px;">🏨 ${escapeHtml(item.hotelName)}</div>
         </div>
       `).join('');
     }
@@ -3234,35 +3325,35 @@
   function openHotelMgmtModal() {
     const hotel = state.hotels.find(h => h.id === currentHotelId);
     if (!hotel) return;
-    document.getElementById('hmgmt-hotel-banner').textContent = `${hotel.name} (${hotel.hotelCode || hotel.id})`;
+    document.getElementById('hmgmt-hotel-banner').textContent = `${escapeHtml(hotel.name)} (${hotel.hotelCode || hotel.id})`;
     document.getElementById('hmgmt-hotel-logo').value = hotel.hotelLogo || '';
     renderMiniPreview('hmgmt-hotel-logo', 'prev-hmgmt-logo', '🏨');
-    document.getElementById('hmgmt-tech-pin').value = hotel.techPinPlain || '';
-    document.getElementById('hmgmt-resp-pin').value = hotel.respPinPlain || '';
-    document.getElementById('hmgmt-self-pin').value = hotel.mgmtPinPlain || '';
+    document.getElementById('hmgmt-tech-pin').value = '';
+    document.getElementById('hmgmt-resp-pin').value = '';
+    document.getElementById('hmgmt-self-pin').value = '';
     openModal('modal-hotel-mgmt');
   }
 
   async function saveHotelMgmtSettings() {
     const hotel = state.hotels.find(h => h.id === currentHotelId);
     if (!hotel) return;
-    const newLogo = document.getElementById('hmgmt-hotel-logo').value.trim();
-    const techP = document.getElementById('hmgmt-tech-pin').value.trim() || hotel.techPinPlain || '1111';
-    const respP = document.getElementById('hmgmt-resp-pin').value.trim() || hotel.respPinPlain || '2222';
-    const mgmtP = document.getElementById('hmgmt-self-pin').value.trim() || hotel.mgmtPinPlain || '5555';
+    const newLogo = sanitizeImageUrl(document.getElementById('hmgmt-hotel-logo').value.trim());
+    const techP = document.getElementById('hmgmt-tech-pin').value.trim();
+    const respP = document.getElementById('hmgmt-resp-pin').value.trim();
+    const mgmtP = document.getElementById('hmgmt-self-pin').value.trim();
 
     hotel.hotelLogo = newLogo;
-    hotel.techPinPlain = techP;
-    hotel.techPin = await hashSecretAsync(techP);
-    hotel.respPinPlain = respP;
-    hotel.respPin = await hashSecretAsync(respP);
-    hotel.mgmtPinPlain = mgmtP;
-    hotel.mgmtPin = await hashSecretAsync(mgmtP);
+    if (techP) hotel.techPin = await hashSecretAsync(techP);
+    if (respP) hotel.respPin = await hashSecretAsync(respP);
+    if (mgmtP) hotel.mgmtPin = await hashSecretAsync(mgmtP);
+    delete hotel.techPinPlain;
+    delete hotel.respPinPlain;
+    delete hotel.mgmtPinPlain;
 
     saveState();
     updateTopbar();
     closeModal('modal-hotel-mgmt');
-    showToast('تم حفظ شعار الفندق وأرقام PIN بنجاح');
+    showToast('تم حفظ شعار الفندق وتحديث أرقام PIN المشفرة بنجاح');
   }
 
   /* ================= MACHINE WORKSPACE ================= */
@@ -3282,7 +3373,7 @@
 
     const hotelAssets = state.assets.filter(a => a.hotelId === currentHotelId);
     const switcher = document.getElementById('machine-switcher');
-    switcher.innerHTML = hotelAssets.map(a => `<option value="${a.id}">${a.name} (${a.code})</option>`).join('');
+    switcher.innerHTML = hotelAssets.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${escapeHtml(a.code)})</option>`).join('');
     switcher.value = asset.id;
 
     const isVisitor = currentRole === 'visitor';
@@ -3344,8 +3435,9 @@
 
     const imgEl = document.getElementById('machine-img');
     const emojiEl = document.getElementById('machine-emoji');
-    if (asset.image) {
-      imgEl.src = asset.image;
+    const safeMAssetImg = sanitizeImageUrl(asset.image);
+    if (safeMAssetImg) {
+      imgEl.src = safeMAssetImg;
       imgEl.classList.remove('hidden');
       emojiEl.classList.add('hidden');
     } else {
@@ -3353,8 +3445,7 @@
       emojiEl.classList.remove('hidden');
     }
 
-    document.getElementById('machine-status-badge').outerHTML =
-      getStatusBadgeHtml(asset.status).replace('class="badge', 'id="machine-status-badge" class="badge');
+    setBadgeElementStatus(document.getElementById('machine-status-badge'), asset.status);
 
     if (currentRole !== 'visitor') {
       renderSpareParts(asset);
@@ -3398,40 +3489,43 @@
       return;
     }
 
-    grid.innerHTML = asset.parts.map(p => `
+    grid.innerHTML = asset.parts.map(p => {
+      const safePartImg = sanitizeImageUrl(p.image);
+      return `
       <div class="part-card">
         <div>
           <div class="part-thumb">
-            ${p.image ? `<img src="${p.image}" alt="${p.name}">` : '🔩'}
+            ${safePartImg ? `<img src="${escapeHtml(safePartImg)}" alt="${escapeHtml(p.name)}">` : '🔩'}
           </div>
           <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
-            <strong style="font-size:0.95rem;">${p.name}</strong>
-            <span style="font-size:0.75rem;background:#1e293b;padding:2px 8px;border-radius:6px;color:#38bdf8;font-weight:800;">${p.partNumber}</span>
+            <strong style="font-size:0.95rem;">${escapeHtml(p.name)}</strong>
+            <span style="font-size:0.75rem;background:#1e293b;padding:2px 8px;border-radius:6px;color:#38bdf8;font-weight:800;">${escapeHtml(p.partNumber)}</span>
           </div>
-          <div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;">${p.specs || ''}</div>
+          <div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;">${escapeHtml(p.specs || '')}</div>
           <div style="font-size:0.82rem;margin-top:6px;font-weight:700;color:${p.stock > 0 ? '#34d399' : '#f87171'};">
-            ${t('stockLabel')} ${p.stock} ${t('piecesUnit')}
+            ${t('stockLabel')} ${Number(p.stock || 0)} ${t('piecesUnit')}
           </div>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
           ${canRequestPart ? `
-            <button class="btn btn-primary btn-sm btn-block" onclick="requestExistingPart('${p.id}')">
+            <button class="btn btn-primary btn-sm btn-block" onclick="requestExistingPart('${escapeHtml(p.id)}')">
               ${t('requestPartBtn')}
             </button>
           ` : ''}
           ${isHotelAdmin ? `
-            <button class="btn btn-outline btn-sm btn-block" onclick="openPartModal('${p.id}')">🖼️ تعديل / صورة القطعة</button>
+            <button class="btn btn-outline btn-sm btn-block" onclick="openPartModal('${escapeHtml(p.id)}')">🖼️ تعديل / صورة القطعة</button>
           ` : ''}
           ${isAdmin ? `
             <div style="display:flex;gap:6px;">
-              <button class="btn btn-outline btn-sm" style="flex:1;" onclick="openPartModal('${p.id}')">🖼️ تغيير الصورة / تعديل</button>
-              <button class="btn btn-red btn-sm" onclick="deleteSparePart('${p.id}')">🗑️</button>
+              <button class="btn btn-outline btn-sm" style="flex:1;" onclick="openPartModal('${escapeHtml(p.id)}')">🖼️ تغيير الصورة / تعديل</button>
+              <button class="btn btn-red btn-sm" onclick="deleteSparePart('${escapeHtml(p.id)}')">🗑️</button>
             </div>
           ` : ''}
         </div>
       </div>
-    `).join('');
+    `;
+    }).join('');
   }
 
   function openPartModal(partId = '') {
@@ -3466,7 +3560,7 @@
     const partNumber = document.getElementById('part-number').value.trim() || 'N/A';
     const stock = parseInt(document.getElementById('part-stock').value || '0', 10);
     const specs = document.getElementById('part-specs').value.trim();
-    const image = document.getElementById('part-image-url').value.trim();
+    const image = sanitizeImageUrl(document.getElementById('part-image-url').value.trim());
 
     if (!name) { showToast('يرجى إدخال اسم قطعة الغيار', true); return; }
 
@@ -3587,14 +3681,14 @@
             <span class="badge ${r.status === 'pending' ? 'badge-maintenance' : 'badge-operational'}">
               ${r.status === 'pending' ? t('reqPending') : t('reqDone')}
             </span>
-            <strong style="font-size:0.95rem;">${r.title}</strong>
+            <strong style="font-size:0.95rem;">${escapeHtml(r.title)}</strong>
           </div>
-          <div style="font-size:0.86rem;color:#cbd5e1;">${r.detail}</div>
-          <div style="font-size:0.76rem;color:var(--text-muted);margin-top:4px;">${t('reqBy')} ${r.sender} • ${r.date}</div>
+          <div style="font-size:0.86rem;color:#cbd5e1;">${escapeHtml(r.detail)}</div>
+          <div style="font-size:0.76rem;color:var(--text-muted);margin-top:4px;">${t('reqBy')} ${escapeHtml(r.sender)} • ${escapeHtml(r.date)}</div>
         </div>
         <div style="display:flex;gap:6px;">
-          ${canAccept && r.status === 'pending' ? `<button class="btn btn-emerald btn-sm" onclick="acceptRequest('${r.id}')">${t('acceptReqBtn')}</button>` : ''}
-          ${isAdmin ? `<button class="btn btn-red btn-sm" onclick="deleteRequest('${r.id}')">🗑️</button>` : ''}
+          ${canAccept && r.status === 'pending' ? `<button class="btn btn-emerald btn-sm" onclick="acceptRequest('${escapeHtml(r.id)}')">${t('acceptReqBtn')}</button>` : ''}
+          ${isAdmin ? `<button class="btn btn-red btn-sm" onclick="deleteRequest('${escapeHtml(r.id)}')">🗑️</button>` : ''}
         </div>
       </div>
     `).join('');
@@ -3690,10 +3784,10 @@
     logsEl.innerHTML = (asset.logs && asset.logs.length) ? asset.logs.map(l => `
       <div class="card" style="padding:12px;background:#0f172a;">
         <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:#38bdf8;font-weight:800;">
-          <span>${l.type} — ${l.tech}</span>
-          <span>${l.date} ${isAdmin ? `<button onclick="deleteLog('${l.id}')" style="background:none;border:none;color:#f87171;cursor:pointer;margin-right:6px;">✕</button>` : ''}</span>
+          <span>${escapeHtml(l.type)} — ${escapeHtml(l.tech)}</span>
+          <span>${escapeHtml(l.date)} ${isAdmin ? `<button onclick="deleteLog('${escapeHtml(l.id)}')" style="background:none;border:none;color:#f87171;cursor:pointer;margin-right:6px;">✕</button>` : ''}</span>
         </div>
-        <div style="font-size:0.86rem;margin-top:4px;">${l.details}</div>
+        <div style="font-size:0.86rem;margin-top:4px;">${escapeHtml(l.details)}</div>
       </div>
     `).join('') : `<div style="color:var(--text-muted);font-size:0.84rem;">${t('noLogs')}</div>`;
 
@@ -3701,10 +3795,10 @@
     cmtEl.innerHTML = (asset.comments && asset.comments.length) ? asset.comments.map(c => `
       <div class="card" style="padding:12px;background:#0f172a;">
         <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:#94a3b8;font-weight:700;">
-          <span>👤 ${c.author}</span>
-          <span>${c.date} ${isAdmin ? `<button onclick="deleteComment('${c.id}')" style="background:none;border:none;color:#f87171;cursor:pointer;margin-right:6px;">✕</button>` : ''}</span>
+          <span>👤 ${escapeHtml(c.author)}</span>
+          <span>${escapeHtml(c.date)} ${isAdmin ? `<button onclick="deleteComment('${escapeHtml(c.id)}')" style="background:none;border:none;color:#f87171;cursor:pointer;margin-right:6px;">✕</button>` : ''}</span>
         </div>
-        <div style="font-size:0.86rem;margin-top:4px;">${c.text}</div>
+        <div style="font-size:0.86rem;margin-top:4px;">${escapeHtml(c.text)}</div>
       </div>
     `).join('') : `<div style="color:var(--text-muted);font-size:0.84rem;">${t('noComments')}</div>`;
   }
@@ -3730,22 +3824,22 @@
     const asset = state.assets.find(a => a.id === currentAssetId);
     const hotel = state.hotels.find(h => h.id === asset.hotelId) || state.hotels[0];
     const now = new Date();
-    const refNo = `RPT-${hotel.id}-${asset.code}-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
+    const refNo = `RPT-${escapeHtml(hotel.id)}-${escapeHtml(asset.code)}-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
     const isLtr = currentLang === 'en';
 
     const html = `
       <div class="a4-paper" dir="${isLtr ? 'ltr' : 'rtl'}" style="text-align:${isLtr ? 'left' : 'right'};">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;">
           <div style="display:flex;align-items:center;gap:10px;">
-            ${hotel.companyLogo ? `<img src="${hotel.companyLogo}" style="width:52px;height:52px;object-fit:contain;border-radius:8px;">` : ''}
+            ${sanitizeImageUrl(hotel.companyLogo) ? `<img src="${escapeHtml(sanitizeImageUrl(hotel.companyLogo))}" style="width:52px;height:52px;object-fit:contain;border-radius:8px;">` : ''}
             <div>
-              <div style="font-weight:900;font-size:1.1rem;">${hotel.companyName || 'شركة الوتين للصيانة'}</div>
+              <div style="font-weight:900;font-size:1.1rem;">${escapeHtml(hotel.companyName || 'شركة الوتين للصيانة')}</div>
               <div style="font-size:0.82rem;color:#475569;">${t('rptEngDept')}</div>
             </div>
           </div>
           <div style="text-align:${isLtr ? 'right' : 'left'};">
-            <div style="font-weight:900;font-size:1.05rem;">${hotel.name}</div>
-            <div style="font-size:0.82rem;color:#475569;">${hotel.city || ''}</div>
+            <div style="font-weight:900;font-size:1.05rem;">${escapeHtml(hotel.name)}</div>
+            <div style="font-size:0.82rem;color:#475569;">${escapeHtml(hotel.city || '')}</div>
           </div>
         </div>
 
@@ -3757,19 +3851,19 @@
         <table class="a4-table" style="margin-bottom:16px;">
           <tr>
             <th style="width:20%;">${t('rptMachineName')}</th>
-            <td style="width:30%;font-weight:800;">${asset.name}</td>
+            <td style="width:30%;font-weight:800;">${escapeHtml(asset.name)}</td>
             <th style="width:20%;">${t('rptMachineCode')}</th>
-            <td style="width:30%;font-weight:800;">${asset.code}</td>
+            <td style="width:30%;font-weight:800;">${escapeHtml(asset.code)}</td>
           </tr>
           <tr>
             <th>${t('rptModel')}</th>
-            <td>${asset.model || '-'}</td>
+            <td>${escapeHtml(asset.model || '-')}</td>
             <th>${t('rptSerial')}</th>
-            <td>${asset.serial || '-'}</td>
+            <td>${escapeHtml(asset.serial || '-')}</td>
           </tr>
           <tr>
             <th>${t('rptDept')}</th>
-            <td>${asset.dept || '-'}</td>
+            <td>${escapeHtml(asset.dept || '-')}</td>
             <th>${t('rptStatus')}</th>
             <td style="font-weight:900;">${getStatusText(asset.status)}</td>
           </tr>
@@ -3788,10 +3882,10 @@
           <tbody>
             ${(asset.parts && asset.parts.length) ? asset.parts.map(p => `
               <tr>
-                <td>${p.name}</td>
-                <td>${p.partNumber}</td>
-                <td>${p.specs || '-'}</td>
-                <td>${p.stock}</td>
+                <td>${escapeHtml(p.name)}</td>
+                <td>${escapeHtml(p.partNumber)}</td>
+                <td>${escapeHtml(p.specs || '-')}</td>
+                <td>${Number(p.stock || 0)}</td>
               </tr>
             `).join('') : `<tr><td colspan="4" style="text-align:center;">${t('rptNoParts')}</td></tr>`}
           </tbody>
@@ -3810,10 +3904,10 @@
           <tbody>
             ${(asset.logs && asset.logs.length) ? asset.logs.map(l => `
               <tr>
-                <td>${l.date}</td>
-                <td>${l.type}</td>
-                <td>${l.tech}</td>
-                <td>${l.details}</td>
+                <td>${escapeHtml(l.date)}</td>
+                <td>${escapeHtml(l.type)}</td>
+                <td>${escapeHtml(l.tech)}</td>
+                <td>${escapeHtml(l.details)}</td>
               </tr>
             `).join('') : `<tr><td colspan="4" style="text-align:center;">${t('rptNoLogs')}</td></tr>`}
           </tbody>
@@ -3824,7 +3918,7 @@
           <div>${t('rptSignResp')}</div>
         </div>
         <div style="text-align:center;font-size:0.75rem;color:#64748b;margin-top:14px;">
-          ${hotel.reportFooter || ''}
+          ${escapeHtml(hotel.reportFooter || '')}
         </div>
       </div>
     `;
@@ -3844,19 +3938,19 @@
     const pendingReqs = hotelAssets.reduce((acc, a) => acc + (a.requests || []).filter(r => r.status === 'pending').length, 0);
 
     const now = new Date();
-    const refNo = `SUM-${hotel.id}-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
+    const refNo = `SUM-${escapeHtml(hotel.id)}-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
     const isLtr = currentLang === 'en';
 
     const html = `
       <div class="a4-paper" dir="${isLtr ? 'ltr' : 'rtl'}" style="text-align:${isLtr ? 'left' : 'right'};">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;">
           <div>
-            <div style="font-weight:900;font-size:1.1rem;">${hotel.companyName || 'شركة الوتين للصيانة'}</div>
+            <div style="font-weight:900;font-size:1.1rem;">${escapeHtml(hotel.companyName || 'شركة الوتين للصيانة')}</div>
             <div style="font-size:0.82rem;color:#475569;">${t('rptSumSub')}</div>
           </div>
           <div style="text-align:${isLtr ? 'right' : 'left'};">
-            <div style="font-weight:900;font-size:1.1rem;">${hotel.name}</div>
-            <div style="font-size:0.82rem;color:#475569;">${hotel.city || ''}</div>
+            <div style="font-weight:900;font-size:1.1rem;">${escapeHtml(hotel.name)}</div>
+            <div style="font-size:0.82rem;color:#475569;">${escapeHtml(hotel.city || '')}</div>
           </div>
         </div>
 
@@ -3900,13 +3994,13 @@
           </thead>
           <tbody>
             ${hotelAssets.length ? hotelAssets.map((a, idx) => {
-              const lastLog = (a.logs && a.logs[0]) ? `${a.logs[0].date}: ${a.logs[0].details}` : t('rptNoLastLog');
+              const lastLog = (a.logs && a.logs[0]) ? `${escapeHtml(a.logs[0].date)}: ${escapeHtml(a.logs[0].details)}` : t('rptNoLastLog');
               return `
                 <tr>
                   <td>${idx + 1}</td>
-                  <td style="font-weight:800;">${a.code}</td>
-                  <td><strong>${a.name}</strong><br><span style="font-size:0.76rem;color:#475569;">${a.model || ''}</span></td>
-                  <td>${a.dept || '-'}</td>
+                  <td style="font-weight:800;">${escapeHtml(a.code)}</td>
+                  <td><strong>${escapeHtml(a.name)}</strong><br><span style="font-size:0.76rem;color:#475569;">${escapeHtml(a.model || '')}</span></td>
+                  <td>${escapeHtml(a.dept || '-')}</td>
                   <td style="font-weight:800;">${getStatusText(a.status)}</td>
                   <td style="font-size:0.8rem;">${lastLog}</td>
                 </tr>
@@ -3920,7 +4014,7 @@
           <div>${t('rptSignTech')}</div>
         </div>
         <div style="text-align:center;font-size:0.75rem;color:#64748b;margin-top:12px;">
-          ${hotel.reportFooter || ''}
+          ${escapeHtml(hotel.reportFooter || '')}
         </div>
       </div>
     `;
@@ -4086,10 +4180,8 @@
 
   function getFirebaseAuthInstance() {
     try {
-      const cfg = parseFirebaseConfigInput(state.firebaseConfig);
-      if (!cfg || !cfg.projectId || !isRealFirebaseApiKey(cfg.apiKey) || typeof firebase === 'undefined' || !firebase.auth) return null;
-      const appName = 'cmms_' + cfg.projectId + '_' + String(cfg.apiKey).slice(-6);
-      const app = firebase.apps.find(a => a.name === appName) || firebase.initializeApp(cfg, appName);
+      const app = getUnifiedFirebaseApp();
+      if (!app || typeof firebase === 'undefined' || !firebase.auth) return null;
       return app.auth();
     } catch (e) {
       return null;
@@ -4198,11 +4290,11 @@
 
     const filterSel = document.getElementById('admin-hotel-filter');
     filterSel.innerHTML = `<option value="ALL">جميع الفنادق (${state.hotels.length})</option>` +
-      state.hotels.map(h => `<option value="${h.id}">${h.name}</option>`).join('');
+      state.hotels.map(h => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join('');
 
     const brandSel = document.getElementById('brand-hotel-select');
     const secSel = document.getElementById('sec-hotel-select');
-    const hotelOpts = state.hotels.map(h => `<option value="${h.id}">${h.name} (${h.hotelCode || h.id})</option>`).join('');
+    const hotelOpts = state.hotels.map(h => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)} (${escapeHtml(h.hotelCode || h.id)})</option>`).join('');
     brandSel.innerHTML = hotelOpts;
     secSel.innerHTML = hotelOpts;
 
@@ -4239,14 +4331,14 @@
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border-color);margin-bottom:12px;">
             <div>
-              <h3 style="font-size:1.08rem;font-weight:900;">🏨 ${h.name} <span style="font-size:0.8rem;color:#38bdf8;">[${h.hotelCode || h.id}]</span> <span style="font-size:0.8rem;color:var(--text-muted);">(${h.city || ''})</span></h3>
+              <h3 style="font-size:1.08rem;font-weight:900;">🏨 ${escapeHtml(h.name)} <span style="font-size:0.8rem;color:#38bdf8;">[${escapeHtml(h.hotelCode || h.id)}]</span> <span style="font-size:0.8rem;color:var(--text-muted);">(${escapeHtml(h.city || '')})</span></h3>
               <div style="font-size:0.78rem;color:var(--text-muted);">عدد المعدات: ${assets.length}</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-emerald btn-sm" onclick="archiveHotelYearToExcel('${h.id}')">📥 أرشفة سنوية (Excel)</button>
-              <button class="btn btn-amber btn-sm" onclick="currentHotelId='${h.id}';openHotelSummaryReport()">📊 تقرير الفندق</button>
-              <button class="btn btn-primary btn-sm" onclick="openAddMachineModal('${h.id}')">➕ إضافة معدة</button>
-              ${state.hotels.length > 1 ? `<button class="btn btn-red btn-sm" onclick="deleteHotel('${h.id}')">حذف الفندق</button>` : ''}
+              <button class="btn btn-emerald btn-sm" onclick="archiveHotelYearToExcel('${escapeHtml(h.id)}')">📥 أرشفة سنوية (Excel)</button>
+              <button class="btn btn-amber btn-sm" onclick="currentHotelId='${escapeHtml(h.id)}';openHotelSummaryReport()">📊 تقرير الفندق</button>
+              <button class="btn btn-primary btn-sm" onclick="openAddMachineModal('${escapeHtml(h.id)}')">➕ إضافة معدة</button>
+              ${state.hotels.length > 1 ? `<button class="btn btn-red btn-sm" onclick="deleteHotel('${escapeHtml(h.id)}')">حذف الفندق</button>` : ''}
             </div>
           </div>
 
@@ -4255,16 +4347,16 @@
               <div style="background:#0f172a;border:1px solid var(--border-color);border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
                 <div>
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                    <strong style="color:#38bdf8;font-size:0.84rem;">${a.code}</strong>
+                    <strong style="color:#38bdf8;font-size:0.84rem;">${escapeHtml(a.code)}</strong>
                     ${getStatusBadgeHtml(a.status)}
                   </div>
-                  <div style="font-weight:800;font-size:0.95rem;">${a.name}</div>
-                  <div style="font-size:0.78rem;color:var(--text-muted);">${a.dept || ''}</div>
+                  <div style="font-weight:800;font-size:0.95rem;">${escapeHtml(a.name)}</div>
+                  <div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(a.dept || '')}</div>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-                  <button class="btn btn-primary btn-sm" style="flex:1;" onclick="openAdminAsset('${a.id}')">فتح المعدة</button>
-                  <button class="btn btn-outline btn-sm" onclick="openQrLabelModal('${a.id}')">QR</button>
-                  <button class="btn btn-red btn-sm" onclick="deleteAsset('${a.id}')">🗑️</button>
+                  <button class="btn btn-primary btn-sm" style="flex:1;" onclick="openAdminAsset('${escapeHtml(a.id)}')">فتح المعدة</button>
+                  <button class="btn btn-outline btn-sm" onclick="openQrLabelModal('${escapeHtml(a.id)}')">QR</button>
+                  <button class="btn btn-red btn-sm" onclick="deleteAsset('${escapeHtml(a.id)}')">🗑️</button>
                 </div>
               </div>
             `).join('') : `<div style="color:var(--text-muted);font-size:0.85rem;">لا توجد معدات مطابقة.</div>`}
@@ -4284,7 +4376,7 @@
     document.getElementById('mach-edit-mode').value = 'add';
     document.getElementById('modal-machine-title').textContent = '➕ إضافة معدة جديدة';
     const sel = document.getElementById('mach-hotel-select');
-    sel.innerHTML = state.hotels.map(h => `<option value="${h.id}">${h.name}</option>`).join('');
+    sel.innerHTML = state.hotels.map(h => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join('');
     if (preselectHotelId) sel.value = preselectHotelId;
     document.getElementById('mach-name').value = '';
     document.getElementById('mach-code').value = '';
@@ -4303,7 +4395,7 @@
     document.getElementById('mach-edit-mode').value = 'edit';
     document.getElementById('modal-machine-title').textContent = '✏️ تعديل بيانات وصورة المعدة (الباركود ثابت)';
     const sel = document.getElementById('mach-hotel-select');
-    sel.innerHTML = state.hotels.map(h => `<option value="${h.id}">${h.name}</option>`).join('');
+    sel.innerHTML = state.hotels.map(h => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join('');
     sel.value = asset.hotelId;
     document.getElementById('mach-name').value = asset.name;
     document.getElementById('mach-code').value = asset.code;
@@ -4325,7 +4417,7 @@
     const dept = document.getElementById('mach-dept').value.trim();
     const serial = document.getElementById('mach-serial').value.trim();
     const power = document.getElementById('mach-power').value.trim();
-    const image = document.getElementById('mach-image-url').value.trim();
+    const image = sanitizeImageUrl(document.getElementById('mach-image-url').value.trim());
 
     if (!name) { showToast('يرجى إدخال اسم المعدة', true); return; }
 
@@ -4418,11 +4510,8 @@
       welcomeMsg: `مرحباً بكم في نظام الصيانة الهندسية — ${name}`,
       reportFooter: 'معتمد من قسم الصيانة الهندسية ومعدات المطابخ',
       techPin: await hashSecretAsync(techPinPlain),
-      techPinPlain,
       respPin: await hashSecretAsync(respPinPlain),
-      respPinPlain,
-      mgmtPin: await hashSecretAsync(mgmtPinPlain),
-      mgmtPinPlain
+      mgmtPin: await hashSecretAsync(mgmtPinPlain)
     });
     saveState();
     closeModal('modal-add-hotel');
@@ -4465,36 +4554,33 @@
         correctLevel: QRCode.CorrectLevel.H
       });
     } else {
-      canvasBox.innerHTML = `<div style="padding:20px;border:1px solid #0f172a;">QR: ${asset.id}</div>`;
+      canvasBox.textContent = qrUrl;
     }
     openModal('modal-qr');
   }
 
-  /* Branding, Security & Cloud Forms */
+  /* Per-Hotel Branding & Welcome Customization + Footer After Text */
   function syncFooterAfterFromCompany() {
-    const el = document.getElementById('brand-company-name');
-    const prev = document.getElementById('footer-after-preview');
-    if (el && prev) {
-      const val = el.value.trim();
-      const stripped = val.replace(/^شركة\s+/, '').trim();
-      prev.textContent = stripped || state.footerCompanyAfter || 'الوتين للصيانة';
-    }
+    const compVal = (document.getElementById('brand-company-name').value || '').trim();
+    const afterName = compVal.replace(/^شركة\s+/i, '').trim() || 'الوتين للصيانة';
+    const previewEl = document.getElementById('footer-after-preview');
+    if (previewEl) previewEl.textContent = afterName;
   }
 
   function loadHotelBrandingForm() {
     const hId = document.getElementById('brand-hotel-select').value;
     const h = state.hotels.find(x => x.id === hId);
     if (!h) return;
-    document.getElementById('brand-company-name').value = h.companyName || 'شركة الوتين للصيانة';
-    document.getElementById('brand-company-logo').value = h.companyLogo || '';
     document.getElementById('brand-hotel-name').value = h.name || '';
     document.getElementById('brand-hotel-city').value = h.city || '';
     document.getElementById('brand-hotel-logo').value = h.hotelLogo || '';
-    document.getElementById('brand-report-footer').value = h.reportFooter || '';
+    document.getElementById('brand-company-name').value = h.companyName || 'شركة الوتين للصيانة';
+    document.getElementById('brand-company-logo').value = h.companyLogo || '';
     document.getElementById('brand-welcome-msg').value = h.welcomeMsg || '';
-    syncFooterAfterFromCompany();
+    document.getElementById('brand-report-footer').value = h.reportFooter || '';
     renderMiniPreview('brand-company-logo', 'prev-company-logo', '🏢');
     renderMiniPreview('brand-hotel-logo', 'prev-hotel-logo', '🏨');
+    syncFooterAfterFromCompany();
   }
 
   function saveHotelBranding() {
@@ -4503,78 +4589,82 @@
     if (!h) return;
 
     const compName = document.getElementById('brand-company-name').value.trim() || 'شركة الوتين للصيانة';
-    const compLogo = document.getElementById('brand-company-logo').value.trim();
-    const applyAll = document.getElementById('brand-apply-all-hotels')?.checked;
+    const compLogo = sanitizeImageUrl(document.getElementById('brand-company-logo').value.trim());
+    const applyAll = document.getElementById('brand-apply-all-hotels').checked;
 
-    const stripped = compName.replace(/^شركة\s+/, '').trim();
-    state.footerCompanyAfter = stripped || 'الوتين للصيانة';
+    h.name = document.getElementById('brand-hotel-name').value.trim() || h.name;
+    h.city = document.getElementById('brand-hotel-city').value.trim();
+    h.hotelLogo = sanitizeImageUrl(document.getElementById('brand-hotel-logo').value.trim());
+    h.companyName = compName;
+    h.companyLogo = compLogo;
+    h.welcomeMsg = document.getElementById('brand-welcome-msg').value.trim();
+    h.reportFooter = document.getElementById('brand-report-footer').value.trim();
 
     if (applyAll) {
       state.hotels.forEach(item => {
         item.companyName = compName;
         item.companyLogo = compLogo;
       });
-    } else {
-      h.companyName = compName;
-      h.companyLogo = compLogo;
     }
 
-    h.name = document.getElementById('brand-hotel-name').value.trim() || h.name;
-    h.city = document.getElementById('brand-hotel-city').value.trim();
-    h.hotelLogo = document.getElementById('brand-hotel-logo').value.trim();
-    h.reportFooter = document.getElementById('brand-report-footer').value.trim();
-    h.welcomeMsg = document.getElementById('brand-welcome-msg').value.trim();
+    state.footerCompanyAfter = compName.replace(/^شركة\s+/i, '').trim() || 'الوتين للصيانة';
+
     saveState();
     updateTopbar();
-    showToast('تم حفظ هوية مالك الموقع وشركة الصيانة والفندق بنجاح');
+    showToast('تم حفظ إعدادات مالك الموقع وشركة الصيانة والهوية والهامش بنجاح');
   }
 
-  async function saveAdminCredentials() {
-    const email = document.getElementById('sec-admin-email').value.trim();
-    const phone = document.getElementById('sec-admin-phone').value.trim();
-    const pass = document.getElementById('sec-admin-pass').value.trim();
-    if (!email) { showToast('يرجى إدخال البريد الإلكتروني للإدارة', true); return; }
-    state.adminAuth.email = email;
-    state.adminAuth.phone = phone;
-    if (pass) {
-      state.adminAuth.passwordHash = await hashSecretAsync(pass);
-      delete state.adminAuth.password;
-      document.getElementById('sec-admin-pass').value = '';
-    }
-    saveState();
-    showToast('تم تحديث بيانات دخول الإدارة بنجاح');
-  }
-
+  /* Security: Hotel Codes, PINs & Admin Credentials */
   function loadHotelPinsForm() {
     const hId = document.getElementById('sec-hotel-select').value;
     const h = state.hotels.find(x => x.id === hId);
     if (!h) return;
-    document.getElementById('sec-hotel-code').value = h.hotelCode || h.id || '';
-    document.getElementById('sec-tech-pin').value = h.techPinPlain || '';
-    document.getElementById('sec-resp-pin').value = h.respPinPlain || '';
-    document.getElementById('sec-mgmt-pin').value = h.mgmtPinPlain || '';
+    document.getElementById('sec-hotel-code').value = h.hotelCode || h.id;
+    document.getElementById('sec-tech-pin').value = '';
+    document.getElementById('sec-resp-pin').value = '';
+    document.getElementById('sec-mgmt-pin').value = '';
   }
 
   async function saveHotelPins() {
     const hId = document.getElementById('sec-hotel-select').value;
     const h = state.hotels.find(x => x.id === hId);
     if (!h) return;
-    const newCode = document.getElementById('sec-hotel-code').value.trim() || h.id;
-    const techP = document.getElementById('sec-tech-pin').value.trim() || h.techPinPlain || '1111';
-    const respP = document.getElementById('sec-resp-pin').value.trim() || h.respPinPlain || '2222';
-    const mgmtP = document.getElementById('sec-mgmt-pin').value.trim() || h.mgmtPinPlain || '5555';
-
-    h.hotelCode = newCode;
-    h.techPinPlain = techP;
-    h.techPin = await hashSecretAsync(techP);
-    h.respPinPlain = respP;
-    h.respPin = await hashSecretAsync(respP);
-    h.mgmtPinPlain = mgmtP;
-    h.mgmtPin = await hashSecretAsync(mgmtP);
+    const newCode = document.getElementById('sec-hotel-code').value.trim();
+    const techP = document.getElementById('sec-tech-pin').value.trim();
+    const respP = document.getElementById('sec-resp-pin').value.trim();
+    const mgmtP = document.getElementById('sec-mgmt-pin').value.trim();
+    if (newCode) h.hotelCode = newCode;
+    if (techP) h.techPin = await hashSecretAsync(techP);
+    if (respP) h.respPin = await hashSecretAsync(respP);
+    if (mgmtP) h.mgmtPin = await hashSecretAsync(mgmtP);
+    delete h.techPinPlain;
+    delete h.respPinPlain;
+    delete h.mgmtPinPlain;
     saveState();
-    showToast('تم حفظ رقم الفندق والأرقام السرية بنجاح');
+    showToast('تم حفظ رقم الفندق وتشفير أرقام PIN بنجاح');
   }
 
+  async function saveAdminCredentials() {
+    const email = document.getElementById('sec-admin-email').value.trim();
+    const phone = document.getElementById('sec-admin-phone').value.trim();
+    const pass = document.getElementById('sec-admin-pass').value.trim();
+    if (email) state.adminAuth.email = email;
+    state.adminAuth.phone = phone;
+    if (pass) {
+      state.adminAuth.passwordHash = await hashSecretAsync(pass);
+      delete state.adminAuth.password;
+      const auth = getFirebaseAuthInstance();
+      if (auth && auth.currentUser) {
+        try {
+          await auth.currentUser.updatePassword(pass);
+        } catch (e) {}
+      }
+    }
+    saveState();
+    showToast('تم تحديث بيانات دخول الإدارة وتشفير كلمة المرور بنجاح');
+  }
+
+  /* Cloud Sync & Base URL */
   function saveBaseUrl() {
     state.baseUrl = document.getElementById('cloud-base-url').value.trim();
     saveState();
@@ -4585,169 +4675,175 @@
     const base = (state.baseUrl || window.location.href.split('?')[0]).replace(/\/$/, '');
     const adminUrl = `${base}?admin=1`;
     navigator.clipboard?.writeText(adminUrl);
-    showToast('تم نسخ رابط الإدارة: ' + adminUrl);
+    showToast('تم نسخ رابط الإدارة المباشر: ' + adminUrl);
   }
 
   function saveFirebaseConfig() {
-    const raw = document.getElementById('firebase-config-input').value.trim();
-    const parsed = parseFirebaseConfigInput(raw);
-    if (!parsed || !parsed.projectId || !isRealFirebaseApiKey(parsed.apiKey)) {
-      showToast('صيغة إعدادات Firebase غير صحيحة — تأكد من لصق firebaseConfig كامل', true);
+    const cfgRaw = document.getElementById('firebase-config-input').value.trim();
+    state.firebaseConfig = cfgRaw;
+    saveState();
+    if (!cfgRaw) {
+      if (firestoreUnsubscribe) { firestoreUnsubscribe(); firestoreUnsubscribe = null; }
+      firestoreDb = null;
+      document.getElementById('cloud-status-text').textContent = 'الوضع الحالي: تخزين محلي (تم فصل الربط السحابي)';
+      showToast('تم مسح إعدادات Firebase والعودة للتخزين المحلي');
       return;
     }
-    state.firebaseConfig = JSON.stringify(parsed);
-    saveState();
-    connectFirestoreSync(state.firebaseConfig);
-    showToast('تم حفظ إعدادات السحابة وتفعيل المزامنة الحية');
+    const parsed = parseFirebaseConfigInput(cfgRaw);
+    if (!parsed || !parsed.projectId || !isRealFirebaseApiKey(parsed.apiKey)) {
+      document.getElementById('cloud-status-text').textContent = 'صيغة JSON غير صحيحة أو مفتاح API غير حقيقي';
+      showToast('صيغة إعدادات Firebase غير صحيحة — يرجى لصق كائن firebaseConfig الحقيقي من لوحة تحكم Firebase', true);
+      return;
+    }
+    connectFirestoreSync(cfgRaw);
+    setTimeout(() => { pushStateToFirestore(); }, 350);
+    showToast('تم تفعيل الربط السحابي ومزامنة البيانات مع Firestore ☁️');
   }
 
-  /* 10 Hotels x 100 Assets Scale Test Generator */
+  /* Stress Test: Generate 10 Hotels & 100 Assets */
   async function seed10Hotels100Assets() {
-    const hotelNames = [
-      'فندق الصفوة المكي', 'فندق دار التوحيد', 'فندق ساعة مكة فيرمونت', 'فندق بولمان زمزم', 'فندق سويس أوتيل',
-      'فندق موفنبيك هاجر', 'فندق هيلتون المؤتمرات', 'فندق حياة ريجنسي', 'فندق أنجم مكة', 'فندق كونراد جبل عمر'
+    const sampleNames = [
+      'مربع أرز ستانلس', 'غسالة أطباق هوبرت', 'فرن كونفكشن 10 صواني', 'قلاية بطاطس مزدوجة',
+      'فريزر أرضي Walk-in', 'ثلاجة عرض سلطات', 'عجانة مخبز 60 لتر', 'غسالة ملابس صناعية 50 كجم',
+      'مجفف ملابس بالبخار', 'مكواة رول مركزية'
     ];
-    const machineTemplates = [
-      { name: 'مربع أرز ستانلس', prefix: 'RW', model: 'RW-2026', dept: 'المطبخ الساخن' },
-      { name: 'غسالة أطباق هوبرت', prefix: 'DW', model: 'HOBART-AMX', dept: 'قسم الاستيوارد' },
-      { name: 'فرن كومبي ستيمر راشنال', prefix: 'OV', model: 'RATIONAL-iCombi', dept: 'المطبخ الرئيسي' },
-      { name: 'قلاية ضغط بروستد', prefix: 'FRY', model: 'HENNY-PENNY', dept: 'قسم الوجبات' },
-      { name: 'ثلاجة تبريد 4 أبواب', prefix: 'CH', model: 'FOSTER-PRO', dept: 'التحضير البارد' },
-      { name: 'غسالة ملابس صناعية 50 كجم', prefix: 'WM', model: 'PRIMUS-RX', dept: 'المغسلة المركزية' },
-      { name: 'مجفف ملابس بخاري', prefix: 'DR', model: 'ELECTROLUX-T5', dept: 'المغسلة المركزية' },
-      { name: 'مكواة رول ملايات', prefix: 'IR', model: 'GIRBAU-PB', dept: 'قسم الكي' },
-      { name: 'صانعة ثلج مكعبات', prefix: 'IC', model: 'SCOTSMAN-MV', dept: 'البوفيه والمشروبات' },
-      { name: 'عجانة حلواني 60 لتر', prefix: 'MX', model: 'HOBART-HL600', dept: 'المخبز والحلواني' }
-    ];
-
-    const defaultCompName = state.hotels[0]?.companyName || 'شركة الوتين للصيانة';
-    const defaultCompLogo = state.hotels[0]?.companyLogo || '';
-
-    state.hotels = [];
-    state.assets = [];
+    const depts = ['المطبخ الرئيسي', 'قسم الاستيوارد', 'المخبز والحلواني', 'المغسلة المركزية', 'مطبخ البوفيه'];
     const statuses = ['operational', 'operational', 'operational', 'maintenance', 'broken'];
+    const compName = state.hotels[0]?.companyName || 'شركة الوتين للصيانة';
+    const compLogo = state.hotels[0]?.companyLogo || '';
 
-    for (let i = 0; i < 10; i++) {
-      const hId = `HTL-${String(i + 1).padStart(2, '0')}`;
-      state.hotels.push({
+    const newHotels = [];
+    const newAssets = [];
+
+    for (let h = 1; h <= 10; h++) {
+      const hId = `HTL-${String(h).padStart(2, '0')}`;
+      newHotels.push({
         id: hId,
         hotelCode: hId,
-        name: hotelNames[i],
-        city: 'مكة المكرمة',
+        name: `فندق مجموعة الضيافة (${h})`,
+        city: h % 2 === 0 ? 'المدينة المنورة' : 'مكة المكرمة',
         hotelLogo: '',
-        companyName: defaultCompName,
-        companyLogo: defaultCompLogo,
-        welcomeMsg: `نظام الصيانة الذكي لمعدات المطابخ والمغاسل — ${hotelNames[i]}`,
+        companyName: compName,
+        companyLogo: compLogo,
+        welcomeMsg: `مرحباً بكم في بوابة الصيانة الذكية — فندق مجموعة الضيافة (${h})`,
         reportFooter: 'معتمد من قسم الصيانة الهندسية ومعدات المطابخ',
         techPin: await hashSecretAsync('1111'),
-        techPinPlain: '1111',
         respPin: await hashSecretAsync('2222'),
-        respPinPlain: '2222',
-        mgmtPin: await hashSecretAsync('5555'),
-        mgmtPinPlain: '5555'
+        mgmtPin: await hashSecretAsync('5555')
       });
 
-      for (let j = 0; j < 10; j++) {
-        const tpl = machineTemplates[j];
-        state.assets.push({
-          id: `AST-${i + 1}${String(j + 1).padStart(2, '0')}`,
+      for (let m = 1; m <= 10; m++) {
+        const idx = (m - 1) % sampleNames.length;
+        const status = statuses[(h + m) % statuses.length];
+        newAssets.push({
+          id: `AST-${h}-${String(m).padStart(2, '0')}`,
           hotelId: hId,
-          name: tpl.name,
-          code: `${tpl.prefix}-${String(j + 1).padStart(2, '0')}`,
-          model: tpl.model,
-          dept: tpl.dept,
-          serial: `SN-${202600 + i * 10 + j}`,
+          name: sampleNames[idx],
+          code: `EQ-${h}${String(m).padStart(2, '0')}`,
+          model: `PRO-${2020 + (m % 6)}`,
+          dept: depts[m % depts.length],
+          serial: `SN-${10000 + h*100 + m}`,
           power: '380V / 3Ph',
-          status: statuses[(i + j) % statuses.length],
+          status,
           image: '',
           parts: [
-            { id: `PRT-${i}-${j}-1`, name: 'هيتر تسخين رئيسي', partNumber: `HT-${100 + j}`, specs: '380V', stock: 2, image: '' }
+            { id: `P-${h}-${m}-1`, name: 'هيتر تسخين رئيسي', partNumber: `HT-${h}${m}`, specs: '380V / 4.5kW', stock: 2, image: '' },
+            { id: `P-${h}-${m}-2`, name: 'ثرموستات تحكم حراري', partNumber: `TH-${h}${m}`, specs: 'EGO 120°C', stock: 3, image: '' }
           ],
-          requests: [],
+          requests: status !== 'operational' ? [
+            { id: `REQ-${h}-${m}`, type: 'maintenance', title: 'متابعة حالة المعدة', detail: 'فحص دوري مطلوب من فريق الصيانة', sender: 'مشرف القسم', date: '2026-12-15', status: 'pending' }
+          ] : [],
           logs: [
-            { id: `LOG-${i}-${j}`, tech: 'فريق الصيانة الهندسية', type: 'صيانة وقائية دورية', details: 'فحص شامل وتشغيل تجريبي.', date: '2026-12-10' }
+            { id: `LOG-${h}-${m}`, tech: 'م. محمد الشربيني', type: 'صيانة وقائية دورية', details: 'فحص شامل وتشغيل تجريبي ناجح.', date: '2026-12-05' }
           ],
           comments: []
         });
       }
     }
 
-    currentHotelId = state.hotels[0].id;
-    currentAssetId = state.assets[0].id;
+    state.hotels = newHotels;
+    state.assets = newAssets;
+    currentHotelId = newHotels[0].id;
+    currentAssetId = newAssets[0].id;
     saveState();
     showAdminDashboard();
-    showToast('تم توليد 10 فنادق و 100 معدة بنجاح لاختبار الأداء!');
+    showToast('تم توليد 10 فنادق و 100 معدة بنجاح لاختبار الأداء الشامل!');
   }
 
-  /* ================= URL PARAMETER & PERSISTENT SESSION INITIALIZATION ================= */
+  /* ================= INITIALIZATION & URL ROUTING ================= */
   window.addEventListener('DOMContentLoaded', async () => {
     setupPwaManifestAndServiceWorker();
-
     state = await normalizeSecretsInState(state);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-
     applyLanguageTexts();
-    connectFirestoreSync(state.firebaseConfig);
-    const params = new URLSearchParams(window.location.search);
-    const qHotel = params.get('hotel');
-    const qAsset = params.get('asset');
-    const qAdmin = params.get('admin');
 
-    if (qHotel && state.hotels.some(h => h.id === qHotel)) {
-      currentHotelId = qHotel;
+    if (state.firebaseConfig) {
+      connectFirestoreSync(state.firebaseConfig);
     }
-    if (qAsset) {
-      const foundAsset = state.assets.find(a => a.id === qAsset);
+
+    const params = new URLSearchParams(window.location.search);
+    const paramAdmin = params.get('admin');
+    const paramHotel = params.get('hotel');
+    const paramAsset = params.get('asset');
+
+    if (paramHotel && state.hotels.some(h => h.id === paramHotel)) {
+      currentHotelId = paramHotel;
+    }
+    if (paramAsset && state.assets.some(a => a.id === paramAsset)) {
+      currentAssetId = paramAsset;
+      const foundAsset = state.assets.find(a => a.id === paramAsset);
       if (foundAsset) {
-        currentAssetId = foundAsset.id;
         currentHotelId = foundAsset.hotelId;
         visitorQrScannedAssetId = foundAsset.id;
       }
     }
 
-    if (qAdmin === '1') {
+    if (paramAdmin === '1') {
       const savedSess = loadPersistentSession();
       if (savedSess && savedSess.role === 'admin') {
         showAdminDashboard();
-        return;
+      } else {
+        initStandaloneAppLoginView();
+        openAdminLoginModal();
       }
-      initStandaloneAppLoginView();
-      openAdminLoginModal();
       return;
     }
 
-    // If URL specifies ?asset= or ?hotel= (e.g. scanning QR sticker), open QR Welcome Portal directly
-    if (qAsset || qHotel) {
-      goToWelcomePortal();
+    // 1. If a specific machine/hotel QR code was scanned, open the QR Welcome Portal directly
+    if (paramAsset || paramHotel) {
+      initWelcomePortal();
+      document.getElementById('view-welcome').classList.remove('hidden');
       return;
     }
 
-    // Check saved session to keep staff signed in if they checked "حفظ الجلسة"
-    const savedSess = loadPersistentSession();
-    if (savedSess && savedSess.role) {
-      if (savedSess.role === 'admin') {
+    // 2. Restore saved login session automatically if available
+    const savedSession = loadPersistentSession();
+    if (savedSession) {
+      if (savedSession.role === 'admin') {
         showAdminDashboard();
         return;
       }
-      const validHotel = state.hotels.find(h => h.id === savedSess.hotelId);
-      if (validHotel) {
-        currentRole = savedSess.role;
-        currentHotelId = validHotel.id;
-        const validAsset = state.assets.find(a => a.id === savedSess.assetId && a.hotelId === validHotel.id)
-          || state.assets.find(a => a.hotelId === validHotel.id);
-        if (validAsset) {
-          currentAssetId = validAsset.id;
-          openMachineWorkspace();
-          return;
-        } else if (currentRole === 'responsible' || currentRole === 'hotel_admin') {
+      if (savedSession.hotelId && state.hotels.some(h => h.id === savedSession.hotelId)) {
+        currentHotelId = savedSession.hotelId;
+        currentRole = savedSession.role;
+        const hotelAssets = state.assets.filter(a => a.hotelId === currentHotelId);
+        if (savedSession.assetId && hotelAssets.some(a => a.id === savedSession.assetId)) {
+          currentAssetId = savedSession.assetId;
+        } else {
+          currentAssetId = hotelAssets[0]?.id || '';
+        }
+        requestBrowserNotificationPermissionIfNeeded();
+        if (!currentAssetId && (currentRole === 'responsible' || currentRole === 'hotel_admin')) {
           updateTopbar();
           openHotelSummaryReport();
           return;
         }
+        openMachineWorkspace();
+        return;
       }
     }
 
-    // Default Landing Screen: Centered Company Login Card
+    // 3. Default Landing View: Centered Company Login Screen
     initStandaloneAppLoginView();
   });
 </script>
