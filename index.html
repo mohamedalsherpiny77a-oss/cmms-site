@@ -569,6 +569,33 @@
           </div>
         </div>
 
+
+        <!-- Locked Scanned QR Machine Card (Shown ONLY when a single machine QR is scanned) -->
+        <div id="qr-scanned-machine-card" class="hidden" style="background:#0b1220;border:1px solid rgba(245,158,11,0.45);border-radius:14px;padding:14px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+            <span style="font-size:0.78rem;font-weight:800;color:#fbbf24;">📌 المعدة المحددة عبر مسح الباركود (QR) فقط</span>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:0.74rem;" onclick="clearScannedQrMachine()">إلغاء تحديد المعدة</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:54px;height:54px;border-radius:11px;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:1.5rem;overflow:hidden;flex-shrink:0;">
+                <img id="qr-card-asset-img" src="" alt="" class="hidden" style="width:100%;height:100%;object-fit:cover;">
+                <span id="qr-card-asset-emoji">⚙️</span>
+              </div>
+              <div>
+                <div id="qr-card-asset-name" style="font-weight:900;font-size:0.98rem;">اسم المعدة</div>
+                <div id="qr-card-asset-code" style="font-size:0.78rem;color:#38bdf8;font-weight:800;">الكود: -</div>
+                <div id="qr-card-asset-meta" style="font-size:0.75rem;color:var(--text-muted);">القسم: - • الموديل: -</div>
+                <div id="qr-card-asset-extra" style="font-size:0.73rem;color:#94a3b8;">الرقم التسلسلي: - • القدرة: -</div>
+              </div>
+            </div>
+            <span id="qr-card-asset-status" class="badge badge-operational">● تعمل</span>
+          </div>
+          <button type="button" class="btn btn-amber btn-block btn-sm" style="padding:10px;" onclick="openScannedQrMaintModal()">
+            🚨 إرسال طلب صيانة لهذه المعدة فقط
+          </button>
+        </div>
+
         <!-- Session Persistence & Notifications Strip -->
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; background: #0b1220; padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border-color);">
           <label style="display: inline-flex; align-items: center; gap: 7px; margin: 0; cursor: pointer; color: #e2e8f0; font-size: 0.8rem;">
@@ -589,8 +616,8 @@
 
         <!-- (5) Bottom QR Barcode / Equipment Portal Button -->
         <div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border-color); text-align: center;">
-          <button type="button" id="btn-open-qr-portal-from-app" class="btn btn-outline btn-block" style="padding: 11px; border-color: rgba(56,189,248,0.45); color: #38bdf8;" onclick="openQrWelcomeFromApp()">
-            📷 مسح الباركود (QR) / بوابة المعدات
+          <button type="button" id="btn-open-qr-portal-from-app" class="btn btn-outline btn-block" style="padding: 11px; border-color: rgba(56,189,248,0.45); color: #38bdf8;" onclick="openCameraQrScannerModal()">
+            📷 مسح الباركود (QR) بالكاميرا
           </button>
         </div>
       </div>
@@ -1379,6 +1406,64 @@
     </div>
   </div>
 
+
+  <!-- Modal: Live Camera QR Barcode Scanner (Locked to Scanned Machine Only) -->
+  <div id="modal-camera-qr" class="modal-backdrop">
+    <div class="modal-box" style="max-width:460px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="font-size:1.05rem;font-weight:900;">📷 مسح باركود المعدة (QR) بالكاميرا</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeCameraQrModal()">✕</button>
+      </div>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px;">
+        وجّه الكاميرا نحو ملصق الباركود المثبّت على المعدة لعرض بياناتها وإرسال طلب صيانة لها فقط.
+      </p>
+
+      <div id="qr-camera-viewport" style="position:relative;background:#050811;border:1px solid var(--border-color);border-radius:14px;overflow:hidden;min-height:220px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+        <video id="qr-camera-video" playsinline autoplay muted style="width:100%;max-height:270px;object-fit:cover;display:none;"></video>
+        <canvas id="qr-camera-canvas" style="display:none;"></canvas>
+        <div id="qr-camera-status" style="padding:18px;text-align:center;font-size:0.84rem;color:#94a3b8;">
+          جاري تشغيل الكاميرا...
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <label class="btn btn-primary btn-sm" style="flex:1;margin:0;cursor:pointer;">
+          📸 التقاط صورة للباركود
+          <input type="file" id="qr-camera-file-input" accept="image/*" capture="environment" style="display:none;" onchange="handleQrImageFileScan(this)">
+        </label>
+        <button type="button" class="btn btn-outline btn-sm" onclick="restartCameraQrStream()">🔄 إعادة تشغيل الكاميرا</button>
+      </div>
+
+      <div style="border-top:1px dashed var(--border-color);padding-top:10px;">
+        <label style="font-size:0.78rem;">أو أدخل رابط / كود الباركود يدوياً:</label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="qr-manual-code-input" placeholder="مثال: AST-1001 أو رابط QR" onkeydown="if(event.key==='Enter') applyManualQrInput()">
+          <button type="button" class="btn btn-emerald btn-sm" onclick="applyManualQrInput()">تأكيد</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Quick Maintenance Request for Scanned QR Machine Only -->
+  <div id="modal-qr-maint-req" class="modal-backdrop">
+    <div class="modal-box" style="max-width:460px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="font-size:1.05rem;font-weight:900;color:#fbbf24;">🚨 إرسال طلب صيانة للمعدة الممسوحة</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-qr-maint-req')">✕</button>
+      </div>
+      <div id="qr-req-asset-banner" style="background:#0b1220;border:1px solid var(--border-color);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:0.86rem;font-weight:800;color:#38bdf8;"></div>
+      <div style="margin-bottom:10px;">
+        <label>اسم المُبلّغ / القسم:</label>
+        <input type="text" id="qr-maint-sender" placeholder="مثال: شيف أحمد - المطبخ الساخن">
+      </div>
+      <div style="margin-bottom:12px;">
+        <label>وصف العطل أو الملاحظة:</label>
+        <textarea id="qr-maint-desc" rows="3" placeholder="اكتب تفاصيل العطل بوضوح..."></textarea>
+      </div>
+      <button type="button" class="btn btn-amber btn-block" onclick="submitScannedQrMaintenanceRequest()">إرسال طلب الصيانة</button>
+    </div>
+  </div>
+
   <!-- Hidden Printable A4 Container -->
   <div id="printable-report-area"></div>
 
@@ -1591,7 +1676,7 @@
       appRememberLabel: 'حفظ الجلسة تلقائياً',
       appNotifPermBtn: '🔔 تفعيل الإشعارات',
       appLoginBtn: 'تسجيل الدخول',
-      appQrPortalBtn: '📷 مسح الباركود (QR) / بوابة المعدات',
+      appQrPortalBtn: '📷 مسح الباركود (QR) بالكاميرا',
       appLoginError: 'كود الفندق أو الرقم السري غير صحيح.',
       hotelNotFound: 'كود الفندق غير مسجل',
       welcomeCompany: 'مالك الموقع وشركة الصيانة',
@@ -2914,6 +2999,252 @@
     reader.readAsDataURL(file);
   }
 
+
+  /* ================= LOCKED QR SCANNER & SINGLE-MACHINE MAINTENANCE REQUEST ================= */
+  let qrCameraStream = null;
+  let qrScanRafId = null;
+  let qrBarcodeDetector = null;
+  let lockedQrAssetId = '';
+
+  function renderLockedQrMachineCard() {
+    const card = document.getElementById('qr-scanned-machine-card');
+    if (!card) return;
+    const asset = lockedQrAssetId ? state.assets.find(a => a.id === lockedQrAssetId) : null;
+    if (!asset) {
+      card.classList.add('hidden');
+      return;
+    }
+
+    card.classList.remove('hidden');
+    document.getElementById('qr-card-asset-name').textContent = asset.name;
+    document.getElementById('qr-card-asset-code').textContent = `${t('codePrefix')} ${asset.code}`;
+    document.getElementById('qr-card-asset-meta').textContent =
+      `${t('deptPrefix')} ${asset.dept || '-'} • ${t('modelPrefix')} ${asset.model || '-'}`;
+    document.getElementById('qr-card-asset-extra').textContent =
+      `${t('mSerial')} ${asset.serial || '-'} • ${t('mPower')} ${asset.power || '-'}`;
+
+    const imgEl = document.getElementById('qr-card-asset-img');
+    const emojiEl = document.getElementById('qr-card-asset-emoji');
+    const safeImg = sanitizeImageUrl(asset.image);
+    if (safeImg) {
+      imgEl.src = safeImg;
+      imgEl.classList.remove('hidden');
+      emojiEl.classList.add('hidden');
+    } else {
+      imgEl.classList.add('hidden');
+      emojiEl.classList.remove('hidden');
+    }
+
+    setBadgeElementStatus(document.getElementById('qr-card-asset-status'), asset.status);
+  }
+
+  function clearScannedQrMachine() {
+    lockedQrAssetId = '';
+    visitorQrScannedAssetId = '';
+    renderLockedQrMachineCard();
+    showToast('تم إلغاء تحديد المعدة الممسوحة');
+  }
+
+  function resolveAssetFromQrPayload(rawText) {
+    const txt = String(rawText || '').trim();
+    if (!txt) return null;
+
+    try {
+      const urlObj = new URL(txt, window.location.origin);
+      const qAsset = urlObj.searchParams.get('asset');
+      if (qAsset) {
+        const byId = state.assets.find(a => a.id === qAsset);
+        if (byId) return byId;
+      }
+    } catch (e) {}
+
+    const matchParam = txt.match(/[?&]asset=([^&#]+)/i);
+    if (matchParam && matchParam[1]) {
+      const decodedId = decodeURIComponent(matchParam[1]);
+      const byParamId = state.assets.find(a => a.id === decodedId);
+      if (byParamId) return byParamId;
+    }
+
+    const lower = txt.toLowerCase();
+    return state.assets.find(a =>
+      String(a.id || '').toLowerCase() === lower ||
+      String(a.code || '').toLowerCase() === lower
+    ) || null;
+  }
+
+  function handleDecodedQrValue(rawText) {
+    const matched = resolveAssetFromQrPayload(rawText);
+    if (!matched) {
+      showToast('لم يتم التعرف على معدة مطابقة لهذا الباركود', true);
+      return false;
+    }
+    lockedQrAssetId = matched.id;
+    visitorQrScannedAssetId = matched.id;
+    currentAssetId = matched.id;
+    currentHotelId = matched.hotelId;
+    closeCameraQrModal();
+    initStandaloneAppLoginView();
+    showToast(`تم تحديد المعدة: ${matched.name} (${matched.code})`);
+    return true;
+  }
+
+  async function startCameraQrStream() {
+    const video = document.getElementById('qr-camera-video');
+    const statusEl = document.getElementById('qr-camera-status');
+    stopCameraQrStream();
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.textContent = 'الكاميرا المباشرة غير متاحة في هذا المتصفح — استخدم زر التقاط الصورة أو أدخل الكود.';
+      }
+      return;
+    }
+
+    try {
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.textContent = 'جاري فتح الكاميرا...';
+      }
+      qrCameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false
+      });
+      if (!video) return;
+      video.srcObject = qrCameraStream;
+      video.style.display = 'block';
+      if (statusEl) statusEl.style.display = 'none';
+      await video.play().catch(() => {});
+
+      if ('BarcodeDetector' in window) {
+        try {
+          qrBarcodeDetector = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'ean_13', 'data_matrix'] });
+        } catch (e) {
+          qrBarcodeDetector = null;
+        }
+      }
+
+      const tickScan = async () => {
+        if (!qrCameraStream || !video || video.readyState < 2) {
+          qrScanRafId = requestAnimationFrame(tickScan);
+          return;
+        }
+        if (qrBarcodeDetector) {
+          try {
+            const barcodes = await qrBarcodeDetector.detect(video);
+            if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+              handleDecodedQrValue(barcodes[0].rawValue);
+              return;
+            }
+          } catch (e) {}
+        }
+        qrScanRafId = requestAnimationFrame(tickScan);
+      };
+      qrScanRafId = requestAnimationFrame(tickScan);
+    } catch (err) {
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.textContent = 'تعذر الوصول للكاميرا مباشرة — يمكنك التقاط صورة للباركود أو إدخال الكود يدوياً.';
+      }
+    }
+  }
+
+  function stopCameraQrStream() {
+    if (qrScanRafId) {
+      cancelAnimationFrame(qrScanRafId);
+      qrScanRafId = null;
+    }
+    if (qrCameraStream) {
+      qrCameraStream.getTracks().forEach(tr => tr.stop());
+      qrCameraStream = null;
+    }
+    const video = document.getElementById('qr-camera-video');
+    if (video) {
+      video.pause();
+      video.srcObject = null;
+      video.style.display = 'none';
+    }
+  }
+
+  function openCameraQrScannerModal() {
+    const manualInp = document.getElementById('qr-manual-code-input');
+    if (manualInp) manualInp.value = '';
+    openModal('modal-camera-qr');
+    startCameraQrStream();
+  }
+
+  function restartCameraQrStream() {
+    startCameraQrStream();
+  }
+
+  function closeCameraQrModal() {
+    stopCameraQrStream();
+    closeModal('modal-camera-qr');
+  }
+
+  async function handleQrImageFileScan(inputEl) {
+    const file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    if ('BarcodeDetector' in window) {
+      try {
+        const bitmap = await createImageBitmap(file);
+        const detector = new window.BarcodeDetector({ formats: ['qr_code', 'code_128', 'ean_13', 'data_matrix'] });
+        const codes = await detector.detect(bitmap);
+        if (codes && codes.length > 0 && codes[0].rawValue) {
+          handleDecodedQrValue(codes[0].rawValue);
+          inputEl.value = '';
+          return;
+        }
+      } catch (e) {}
+    }
+    showToast('لم يتم التعرف على باركود في الصورة — أدخل كود المعدة يدوياً بالأسفل', true);
+    inputEl.value = '';
+  }
+
+  function applyManualQrInput() {
+    const val = document.getElementById('qr-manual-code-input')?.value || '';
+    handleDecodedQrValue(val);
+  }
+
+  function openScannedQrMaintModal() {
+    const asset = lockedQrAssetId ? state.assets.find(a => a.id === lockedQrAssetId) : null;
+    if (!asset) {
+      showToast('يرجى مسح باركود المعدة أولاً', true);
+      return;
+    }
+    const hotel = state.hotels.find(h => h.id === asset.hotelId);
+    document.getElementById('qr-req-asset-banner').textContent =
+      `${asset.name} (${asset.code}) — ${hotel ? hotel.name : ''}`;
+    document.getElementById('qr-maint-desc').value = '';
+    openModal('modal-qr-maint-req');
+  }
+
+  function submitScannedQrMaintenanceRequest() {
+    const asset = lockedQrAssetId ? state.assets.find(a => a.id === lockedQrAssetId) : null;
+    if (!asset) return;
+    const sender = document.getElementById('qr-maint-sender').value.trim() || 'موظف المطبخ';
+    const desc = document.getElementById('qr-maint-desc').value.trim();
+    if (!desc) {
+      showToast(t('toastNeedDesc'), true);
+      return;
+    }
+
+    asset.requests = asset.requests || [];
+    asset.requests.unshift({
+      id: 'REQ-' + Date.now(),
+      type: 'maintenance',
+      title: 'بلاغ عطل / طلب صيانة (عبر مسح QR)',
+      detail: desc,
+      sender,
+      date: new Date().toLocaleString('ar-EG'),
+      status: 'pending'
+    });
+    document.getElementById('qr-maint-desc').value = '';
+    saveState();
+    closeModal('modal-qr-maint-req');
+    showToast(t('toastMaintReqSent'));
+  }
+
   /* ================= DEFAULT CENTERED COMPANY LOGIN VIEW ================= */
   function findHotelByCodeOrId(codeInput) {
     const clean = String(codeInput || '').trim().toLowerCase();
@@ -2942,7 +3273,7 @@
     logoBox.innerHTML = safeCompLogo ? `<img src="${escapeHtml(safeCompLogo)}" alt="شعار الشركة">` : 'شركة';
 
     const dl = document.getElementById('app-hotels-datalist');
-    dl.innerHTML = state.hotels.map(h => `<option value="${escapeHtml(h.hotelCode || h.id)}">${escapeHtml(h.name)}</option>`).join('');
+    dl.innerHTML = state.hotels.map(h => `<option value="${h.hotelCode || h.id}">${h.name}</option>`).join('');
 
     const codeInput = document.getElementById('app-hotel-code-input');
     if (!codeInput.value.trim() && primaryHotel) {
@@ -2950,6 +3281,7 @@
     }
     selectAppLoginRole(selectedAppRole === 'admin' ? 'technician' : selectedAppRole);
     onAppHotelCodeInput();
+    renderLockedQrMachineCard();
   }
 
   function selectAppLoginRole(role) {
@@ -3034,7 +3366,7 @@
     applyLanguageTexts();
     document.getElementById('view-app-login').classList.add('hidden');
     const hotelSel = document.getElementById('welcome-hotel-select');
-    hotelSel.innerHTML = state.hotels.map(h => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join('');
+    hotelSel.innerHTML = state.hotels.map(h => `<option value="${h.id}">${h.name}</option>`).join('');
     if (!state.hotels.some(h => h.id === currentHotelId) && state.hotels.length) {
       currentHotelId = state.hotels[0].id;
     }
@@ -3063,7 +3395,7 @@
     const hotelAssets = state.assets.filter(a => a.hotelId === hotel.id);
     const assetSel = document.getElementById('welcome-asset-select');
     if (hotelAssets.length) {
-      assetSel.innerHTML = hotelAssets.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${escapeHtml(a.code)})</option>`).join('');
+      assetSel.innerHTML = hotelAssets.map(a => `<option value="${a.id}">${escapeHtml(a.name)} (${escapeHtml(a.code)})</option>`).join('');
       if (resetAsset || !hotelAssets.some(a => a.id === currentAssetId)) {
         currentAssetId = hotelAssets[0].id;
       }
@@ -3083,9 +3415,9 @@
 
     if (asset) {
       document.getElementById('welcome-asset-title').textContent = asset.name;
-      document.getElementById('welcome-asset-code-label').textContent = `${t('codePrefix')} ${asset.code}`;
+      document.getElementById('welcome-asset-code-label').textContent = `${t('codePrefix')} ${escapeHtml(asset.code)}`;
       document.getElementById('welcome-asset-meta-label').textContent =
-        `${t('modelPrefix')} ${asset.model || '-'} • ${t('deptPrefix')} ${asset.dept || '-'}`;
+        `${t('modelPrefix')} ${escapeHtml(asset.model || '-')} • ${t('deptPrefix')} ${escapeHtml(asset.dept || '-')}`;
 
       const safeWAssetImg = sanitizeImageUrl(asset.image);
       if (safeWAssetImg) {
@@ -3373,7 +3705,7 @@
 
     const hotelAssets = state.assets.filter(a => a.hotelId === currentHotelId);
     const switcher = document.getElementById('machine-switcher');
-    switcher.innerHTML = hotelAssets.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${escapeHtml(a.code)})</option>`).join('');
+    switcher.innerHTML = hotelAssets.map(a => `<option value="${a.id}">${escapeHtml(a.name)} (${escapeHtml(a.code)})</option>`).join('');
     switcher.value = asset.id;
 
     const isVisitor = currentRole === 'visitor';
@@ -3824,7 +4156,7 @@
     const asset = state.assets.find(a => a.id === currentAssetId);
     const hotel = state.hotels.find(h => h.id === asset.hotelId) || state.hotels[0];
     const now = new Date();
-    const refNo = `RPT-${escapeHtml(hotel.id)}-${escapeHtml(asset.code)}-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
+    const refNo = `RPT-${hotel.id}-${escapeHtml(asset.code)}-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
     const isLtr = currentLang === 'en';
 
     const html = `
@@ -3833,7 +4165,7 @@
           <div style="display:flex;align-items:center;gap:10px;">
             ${sanitizeImageUrl(hotel.companyLogo) ? `<img src="${escapeHtml(sanitizeImageUrl(hotel.companyLogo))}" style="width:52px;height:52px;object-fit:contain;border-radius:8px;">` : ''}
             <div>
-              <div style="font-weight:900;font-size:1.1rem;">${escapeHtml(hotel.companyName || 'شركة الوتين للصيانة')}</div>
+              <div style="font-weight:900;font-size:1.1rem;">${hotel.companyName || 'شركة الوتين للصيانة'}</div>
               <div style="font-size:0.82rem;color:#475569;">${t('rptEngDept')}</div>
             </div>
           </div>
@@ -3885,7 +4217,7 @@
                 <td>${escapeHtml(p.name)}</td>
                 <td>${escapeHtml(p.partNumber)}</td>
                 <td>${escapeHtml(p.specs || '-')}</td>
-                <td>${Number(p.stock || 0)}</td>
+                <td>${p.stock}</td>
               </tr>
             `).join('') : `<tr><td colspan="4" style="text-align:center;">${t('rptNoParts')}</td></tr>`}
           </tbody>
@@ -3938,14 +4270,14 @@
     const pendingReqs = hotelAssets.reduce((acc, a) => acc + (a.requests || []).filter(r => r.status === 'pending').length, 0);
 
     const now = new Date();
-    const refNo = `SUM-${escapeHtml(hotel.id)}-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
+    const refNo = `SUM-${hotel.id}-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
     const isLtr = currentLang === 'en';
 
     const html = `
       <div class="a4-paper" dir="${isLtr ? 'ltr' : 'rtl'}" style="text-align:${isLtr ? 'left' : 'right'};">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;">
           <div>
-            <div style="font-weight:900;font-size:1.1rem;">${escapeHtml(hotel.companyName || 'شركة الوتين للصيانة')}</div>
+            <div style="font-weight:900;font-size:1.1rem;">${hotel.companyName || 'شركة الوتين للصيانة'}</div>
             <div style="font-size:0.82rem;color:#475569;">${t('rptSumSub')}</div>
           </div>
           <div style="text-align:${isLtr ? 'right' : 'left'};">
@@ -3994,7 +4326,7 @@
           </thead>
           <tbody>
             ${hotelAssets.length ? hotelAssets.map((a, idx) => {
-              const lastLog = (a.logs && a.logs[0]) ? `${escapeHtml(a.logs[0].date)}: ${escapeHtml(a.logs[0].details)}` : t('rptNoLastLog');
+              const lastLog = (a.logs && a.logs[0]) ? `${a.logs[0].date}: ${a.logs[0].details}` : t('rptNoLastLog');
               return `
                 <tr>
                   <td>${idx + 1}</td>
@@ -4158,7 +4490,7 @@
       XLSX.utils.book_append_sheet(wb, buildStyledSheet(requestsSheetRows, [22, 22, 14, 26, 18, 28, 42, 18, 16]), 'الطلبات والبلاغات');
 
       XLSX.writeFile(wb, `Archive_${safeHotelName}_${year}.xlsx`);
-      showToast(`تم تصدير ملف Excel منظم (4 جداول) لفندق (${hotel.name}) لسنة ${year} ✅`);
+      showToast(`تم تصدير ملف Excel منظم (4 جداول) لفندق (${escapeHtml(hotel.name)}) لسنة ${year} ✅`);
     }
   }
 
@@ -4244,34 +4576,11 @@
         showToast('تم إرسال رابط استعادة كلمة المرور إلى ' + email + ' ✅');
         return;
       } catch (e) {
-        showToast('تعذر الإرسال عبر Firebase Auth: ' + (e && e.message ? e.message : e), true);
+        showToast('تعذر الإرسال عبر Firebase Auth: ' + (e && e.message ? e.message : ''), true);
         return;
       }
     }
-    showToast('تم تسجيل طلب استعادة كلمة المرور للبريد ' + email + ' (تأكد من صحة مفتاح Firebase API Key وتفعيل Email/Password في Firebase Auth)', false);
-  }
-
-  async function unlockFirebaseConfigWithPassword() {
-    const pwd = prompt('أدخل كلمة مرور إدارة الشركة لفك قفل تعديل firebaseConfig:');
-    if (pwd === null) return;
-    const storedHash = state.adminAuth.passwordHash || state.adminAuth.password;
-    const ok = await verifySecretMatch(pwd, storedHash);
-    if (!ok) {
-      showToast('كلمة مرور الإدارة غير صحيحة — يبقى مربع firebaseConfig مقفلاً', true);
-      return;
-    }
-    const ta = document.getElementById('firebase-config-input');
-    const unlockBtn = document.getElementById('btn-unlock-fb-config');
-    const saveBtn = document.getElementById('btn-save-fb-config');
-    if (ta) {
-      ta.removeAttribute('readonly');
-      ta.style.opacity = '1';
-      ta.style.cursor = 'text';
-      ta.focus();
-    }
-    if (unlockBtn) unlockBtn.classList.add('hidden');
-    if (saveBtn) saveBtn.classList.remove('hidden');
-    showToast('تم فك قفل تعديل إعدادات Firebase بنجاح');
+    showToast('لإرسال رابط الاستعادة عبر البريد، اربط مشروع Firebase Auth من تبويب السحابة أولاً', true);
   }
 
   function showAdminDashboard() {
@@ -4286,76 +4595,88 @@
     document.getElementById('kpi-hotels').textContent = state.hotels.length;
     document.getElementById('kpi-assets').textContent = state.assets.length;
     document.getElementById('kpi-issues').textContent = state.assets.filter(a => a.status !== 'operational').length;
-    document.getElementById('kpi-pending').textContent = getPendingNotifications().length;
+    const pendingReqs = state.assets.reduce((sum, a) => sum + (a.requests || []).filter(r => r.status === 'pending').length, 0);
+    document.getElementById('kpi-pending').textContent = pendingReqs;
 
     const filterSel = document.getElementById('admin-hotel-filter');
     filterSel.innerHTML = `<option value="ALL">جميع الفنادق (${state.hotels.length})</option>` +
-      state.hotels.map(h => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join('');
+      state.hotels.map(h => `<option value="${h.id}">${escapeHtml(h.name)} [${escapeHtml(h.hotelCode || h.id)}]</option>`).join('');
 
     const brandSel = document.getElementById('brand-hotel-select');
+    brandSel.innerHTML = state.hotels.map(h => `<option value="${h.id}">${escapeHtml(h.name)}</option>`).join('');
+    loadHotelBrandingForm();
+
     const secSel = document.getElementById('sec-hotel-select');
-    const hotelOpts = state.hotels.map(h => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)} (${escapeHtml(h.hotelCode || h.id)})</option>`).join('');
-    brandSel.innerHTML = hotelOpts;
-    secSel.innerHTML = hotelOpts;
-
-    document.getElementById('footer-after-preview').textContent = state.footerCompanyAfter || 'الوتين للصيانة';
-
+    secSel.innerHTML = state.hotels.map(h => `<option value="${h.id}">${escapeHtml(h.name)}</option>`).join('');
     document.getElementById('sec-admin-email').value = state.adminAuth.email;
-    document.getElementById('sec-admin-phone').value = state.adminAuth.phone || '';
-    document.getElementById('sec-admin-pass').value = '';
+    const secPhoneEl = document.getElementById('sec-admin-phone');
+    if (secPhoneEl) secPhoneEl.value = state.adminAuth.phone || '';
+    loadHotelPinsForm();
+
     document.getElementById('cloud-base-url').value = state.baseUrl || '';
-    document.getElementById('firebase-config-input').value = state.firebaseConfig || '';
+    const fbInp = document.getElementById('firebase-config-input');
+    fbInp.value = state.firebaseConfig || '';
+    fbInp.readOnly = true;
+    fbInp.style.opacity = '0.75';
+    fbInp.style.cursor = 'not-allowed';
+    document.getElementById('btn-unlock-fb-config')?.classList.remove('hidden');
+    document.getElementById('btn-save-fb-config')?.classList.add('hidden');
 
     renderAdminHotelsAndAssets();
-    loadHotelBrandingForm();
-    loadHotelPinsForm();
   }
 
   function switchAdminTab(tab) {
-    ['hotels', 'branding', 'security', 'cloud'].forEach(tabKey => {
-      document.getElementById(`atab-${tabKey}`).classList.toggle('hidden', tabKey !== tab);
-      document.getElementById(`atab-btn-${tabKey}`).classList.toggle('active', tabKey === tab);
+    ['hotels', 'branding', 'security', 'cloud'].forEach(tKey => {
+      document.getElementById(`atab-${tKey}`).classList.toggle('hidden', tKey !== tab);
+      document.getElementById(`atab-btn-${tKey}`).classList.toggle('active', tKey === tab);
     });
   }
 
   function renderAdminHotelsAndAssets() {
     const filterHotel = document.getElementById('admin-hotel-filter').value;
-    const query = (document.getElementById('admin-asset-search').value || '').trim().toLowerCase();
+    const search = document.getElementById('admin-asset-search').value.trim().toLowerCase();
     const container = document.getElementById('admin-hotels-container');
 
     const hotelsToShow = filterHotel === 'ALL' ? state.hotels : state.hotels.filter(h => h.id === filterHotel);
 
     container.innerHTML = hotelsToShow.map(h => {
-      const assets = state.assets.filter(a => a.hotelId === h.id && (!query || a.name.toLowerCase().includes(query) || a.code.toLowerCase().includes(query)));
+      let assets = state.assets.filter(a => a.hotelId === h.id);
+      if (search) {
+        assets = assets.filter(a => a.name.toLowerCase().includes(search) || a.code.toLowerCase().includes(search));
+      }
+
       return `
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border-color);margin-bottom:12px;">
             <div>
-              <h3 style="font-size:1.08rem;font-weight:900;">🏨 ${escapeHtml(h.name)} <span style="font-size:0.8rem;color:#38bdf8;">[${escapeHtml(h.hotelCode || h.id)}]</span> <span style="font-size:0.8rem;color:var(--text-muted);">(${escapeHtml(h.city || '')})</span></h3>
-              <div style="font-size:0.78rem;color:var(--text-muted);">عدد المعدات: ${assets.length}</div>
+              <h3 style="font-size:1.1rem;font-weight:900;">
+                🏨 ${escapeHtml(h.name)}
+                <span style="font-size:0.78rem;background:#1e293b;color:#38bdf8;padding:2px 9px;border-radius:7px;margin-right:6px;">رقم الفندق: ${escapeHtml(h.hotelCode || h.id)}</span>
+                <span style="font-size:0.8rem;color:var(--text-muted);font-weight:600;">(${escapeHtml(h.city || '')})</span>
+              </h3>
+              <div style="font-size:0.78rem;color:var(--text-muted);">عدد المعدات المعروضة: ${assets.length}</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn btn-emerald btn-sm" onclick="archiveHotelYearToExcel('${escapeHtml(h.id)}')">📥 أرشفة سنوية (Excel)</button>
-              <button class="btn btn-amber btn-sm" onclick="currentHotelId='${escapeHtml(h.id)}';openHotelSummaryReport()">📊 تقرير الفندق</button>
+              <button class="btn btn-amber btn-sm" onclick="archiveHotelYearToExcel('${escapeHtml(h.id)}')">📥 أرشفة وتصدير Excel للسنة</button>
+              <button class="btn btn-outline btn-sm" onclick="adminOpenHotelReport('${escapeHtml(h.id)}')">📊 تقرير الفندق</button>
               <button class="btn btn-primary btn-sm" onclick="openAddMachineModal('${escapeHtml(h.id)}')">➕ إضافة معدة</button>
-              ${state.hotels.length > 1 ? `<button class="btn btn-red btn-sm" onclick="deleteHotel('${escapeHtml(h.id)}')">حذف الفندق</button>` : ''}
+              ${state.hotels.length > 1 ? `<button class="btn btn-red btn-sm" onclick="deleteHotel('${escapeHtml(h.id)}')">🗑️ حذف الفندق</button>` : ''}
             </div>
           </div>
 
           <div class="grid-3">
             ${assets.length ? assets.map(a => `
-              <div style="background:#0f172a;border:1px solid var(--border-color);border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+              <div style="background:#0b1220;border:1px solid var(--border-color);border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
                 <div>
                   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                    <strong style="color:#38bdf8;font-size:0.84rem;">${escapeHtml(a.code)}</strong>
+                    <span style="font-weight:800;font-size:0.8rem;color:var(--primary);">${escapeHtml(a.code)}</span>
                     ${getStatusBadgeHtml(a.status)}
                   </div>
                   <div style="font-weight:800;font-size:0.95rem;">${escapeHtml(a.name)}</div>
-                  <div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(a.dept || '')}</div>
+                  <div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(a.dept || '-')}</div>
                 </div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-                  <button class="btn btn-primary btn-sm" style="flex:1;" onclick="openAdminAsset('${escapeHtml(a.id)}')">فتح المعدة</button>
-                  <button class="btn btn-outline btn-sm" onclick="openQrLabelModal('${escapeHtml(a.id)}')">QR</button>
+                <div style="display:flex;gap:6px;margin-top:6px;">
+                  <button class="btn btn-primary btn-sm" style="flex:1;" onclick="adminInspectAsset('${escapeHtml(a.id)}')">فتح وإدارة المعدة</button>
                   <button class="btn btn-red btn-sm" onclick="deleteAsset('${escapeHtml(a.id)}')">🗑️</button>
                 </div>
               </div>
@@ -4366,24 +4687,81 @@
     }).join('');
   }
 
-  function openAdminAsset(assetId) {
+  function adminInspectAsset(assetId) {
     currentAssetId = assetId;
+    const asset = state.assets.find(a => a.id === assetId);
+    if (asset) currentHotelId = asset.hotelId;
     openMachineWorkspace();
   }
 
-  /* Add / Edit / Clone Machine */
+  function adminOpenHotelReport(hotelId) {
+    currentHotelId = hotelId;
+    openHotelSummaryReport();
+  }
+
+  /* Add Hotel */
+  function openAddHotelModal() {
+    document.getElementById('new-hotel-name').value = '';
+    document.getElementById('new-hotel-code').value = 'HTL-' + String(state.hotels.length + 1).padStart(2, '0');
+    document.getElementById('new-hotel-city').value = 'مكة المكرمة';
+    openModal('modal-add-hotel');
+  }
+
+  async function createNewHotel() {
+    const name = document.getElementById('new-hotel-name').value.trim();
+    const rawCode = document.getElementById('new-hotel-code').value.trim();
+    const city = document.getElementById('new-hotel-city').value.trim();
+    const techPin = document.getElementById('new-hotel-tech-pin').value.trim() || '1111';
+    const respPin = document.getElementById('new-hotel-resp-pin').value.trim() || '2222';
+    const mgmtPin = document.getElementById('new-hotel-mgmt-pin').value.trim() || '5555';
+    if (!name) { showToast('يرجى إدخال اسم الفندق', true); return; }
+
+    const newId = 'HTL-' + Date.now().toString().slice(-4);
+    const defaultCompName = state.hotels[0]?.companyName || 'شركة الوتين للصيانة';
+    const defaultCompLogo = state.hotels[0]?.companyLogo || '';
+    state.hotels.push({
+      id: newId,
+      hotelCode: rawCode || newId,
+      name,
+      city,
+      hotelLogo: '',
+      companyName: defaultCompName,
+      companyLogo: defaultCompLogo,
+      welcomeMsg: 'مرحباً بك في نظام إدارة صيانة المعدات — امسح الباركود للمتابعة.',
+      reportFooter: 'معتمد من قسم الصيانة الهندسية',
+      techPin: await hashSecretAsync(techPin),
+      respPin: await hashSecretAsync(respPin),
+      mgmtPin: await hashSecretAsync(mgmtPin)
+    });
+    saveState();
+    closeModal('modal-add-hotel');
+    showAdminDashboard();
+    showToast('تم إنشاء الفندق وتشفير أرقام PIN بنجاح');
+  }
+
+  function deleteHotel(hotelId) {
+    if (currentRole !== 'admin' || state.hotels.length <= 1) return;
+    state.hotels = state.hotels.filter(h => h.id !== hotelId);
+    state.assets = state.assets.filter(a => a.hotelId !== hotelId);
+    saveState();
+    showAdminDashboard();
+    showToast('تم حذف الفندق ومعداته');
+  }
+
+  /* Add / Edit / Clone / Delete Machine */
   function openAddMachineModal(preselectHotelId = '') {
     document.getElementById('mach-edit-mode').value = 'add';
-    document.getElementById('modal-machine-title').textContent = '➕ إضافة معدة جديدة';
+    document.getElementById('modal-machine-title').textContent = '⚙️ إضافة معدة جديدة';
     const sel = document.getElementById('mach-hotel-select');
-    sel.innerHTML = state.hotels.map(h => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join('');
+    sel.innerHTML = state.hotels.map(h => `<option value="${h.id}">${escapeHtml(h.name)}</option>`).join('');
     if (preselectHotelId) sel.value = preselectHotelId;
+
     document.getElementById('mach-name').value = '';
-    document.getElementById('mach-code').value = '';
+    document.getElementById('mach-code').value = 'EQ-' + (state.assets.length + 101);
     document.getElementById('mach-model').value = '';
     document.getElementById('mach-dept').value = '';
     document.getElementById('mach-serial').value = '';
-    document.getElementById('mach-power').value = '';
+    document.getElementById('mach-power').value = '380V / 3Ph';
     document.getElementById('mach-image-url').value = '';
     renderMiniPreview('mach-image-url', 'prev-mach-img', '⚙️');
     openModal('modal-machine');
@@ -4395,8 +4773,9 @@
     document.getElementById('mach-edit-mode').value = 'edit';
     document.getElementById('modal-machine-title').textContent = '✏️ تعديل بيانات وصورة المعدة (الباركود ثابت)';
     const sel = document.getElementById('mach-hotel-select');
-    sel.innerHTML = state.hotels.map(h => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join('');
+    sel.innerHTML = state.hotels.map(h => `<option value="${h.id}">${escapeHtml(h.name)}</option>`).join('');
     sel.value = asset.hotelId;
+
     document.getElementById('mach-name').value = asset.name;
     document.getElementById('mach-code').value = asset.code;
     document.getElementById('mach-model').value = asset.model || '';
@@ -4412,14 +4791,14 @@
     const mode = document.getElementById('mach-edit-mode').value;
     const hotelId = document.getElementById('mach-hotel-select').value;
     const name = document.getElementById('mach-name').value.trim();
-    const code = document.getElementById('mach-code').value.trim() || ('EQ-' + Math.floor(100 + Math.random()*899));
+    const code = document.getElementById('mach-code').value.trim();
     const model = document.getElementById('mach-model').value.trim();
     const dept = document.getElementById('mach-dept').value.trim();
     const serial = document.getElementById('mach-serial').value.trim();
     const power = document.getElementById('mach-power').value.trim();
     const image = sanitizeImageUrl(document.getElementById('mach-image-url').value.trim());
 
-    if (!name) { showToast('يرجى إدخال اسم المعدة', true); return; }
+    if (!name || !code) { showToast('يرجى إدخال اسم وكود المعدة', true); return; }
 
     if (mode === 'edit') {
       const asset = state.assets.find(a => a.id === currentAssetId);
@@ -4429,13 +4808,13 @@
       saveState();
       closeModal('modal-machine');
       openMachineWorkspace();
-      showToast('تم تحديث بيانات المعدة مع الحفاظ على ثبات الباركود');
+      showToast('تم تحديث بيانات وصورة المعدة مع الحفاظ على الباركود ثابتاً');
     } else {
       const newAsset = {
         id: 'AST-' + Date.now(),
-        hotelId,
-        name, code, model, dept, serial, power, image,
+        hotelId, name, code, model, dept, serial, power,
         status: 'operational',
+        image,
         parts: [],
         requests: [],
         logs: [],
@@ -4444,13 +4823,8 @@
       state.assets.push(newAsset);
       saveState();
       closeModal('modal-machine');
-      if (currentRole === 'admin' && !document.getElementById('view-admin').classList.contains('hidden')) {
-        showAdminDashboard();
-      } else {
-        currentAssetId = newAsset.id;
-        openMachineWorkspace();
-      }
-      showToast('تم إنشاء المعدة وتوليد باركود ثابت لها');
+      showAdminDashboard();
+      showToast('تمت إضافة المعدة وتوليد رمز QR خاص بها');
     }
   }
 
@@ -4459,125 +4833,67 @@
     if (!asset) return;
     const cloned = JSON.parse(JSON.stringify(asset));
     cloned.id = 'AST-' + Date.now();
-    cloned.code = asset.code + '-NEW';
+    cloned.code = asset.code + '-COPY';
     cloned.name = asset.name + ' (نسخة)';
     cloned.requests = [];
-    cloned.logs = [];
-    cloned.comments = [];
     state.assets.push(cloned);
     currentAssetId = cloned.id;
     saveState();
     openMachineWorkspace();
-    showToast('تم استنساخ المعدة وتوليد معرّف باركود جديد مستقل');
+    showToast('تم استنساخ المعدة وقطع غيارها برمز QR مستقل');
   }
 
   function deleteAsset(assetId) {
+    if (currentRole !== 'admin') return;
     state.assets = state.assets.filter(a => a.id !== assetId);
     saveState();
     showAdminDashboard();
     showToast('تم حذف المعدة');
   }
 
-  /* Add / Delete Hotel */
-  function openAddHotelModal() {
-    document.getElementById('new-hotel-name').value = '';
-    document.getElementById('new-hotel-code').value = 'HTL-0' + (state.hotels.length + 1);
-    document.getElementById('new-hotel-city').value = 'مكة المكرمة';
-    openModal('modal-add-hotel');
-  }
-
-  async function createNewHotel() {
-    const name = document.getElementById('new-hotel-name').value.trim();
-    const newId = 'HTL-' + Date.now();
-    const hotelCode = document.getElementById('new-hotel-code').value.trim() || newId;
-    const city = document.getElementById('new-hotel-city').value.trim();
-    const techPinPlain = document.getElementById('new-hotel-tech-pin').value.trim() || '1111';
-    const respPinPlain = document.getElementById('new-hotel-resp-pin').value.trim() || '2222';
-    const mgmtPinPlain = document.getElementById('new-hotel-mgmt-pin').value.trim() || '5555';
-    if (!name) { showToast('يرجى إدخال اسم الفندق', true); return; }
-
-    const defaultCompName = state.hotels[0]?.companyName || 'شركة الوتين للصيانة';
-    const defaultCompLogo = state.hotels[0]?.companyLogo || '';
-
-    state.hotels.push({
-      id: newId,
-      hotelCode,
-      name,
-      city,
-      hotelLogo: '',
-      companyName: defaultCompName,
-      companyLogo: defaultCompLogo,
-      welcomeMsg: `مرحباً بكم في نظام الصيانة الهندسية — ${name}`,
-      reportFooter: 'معتمد من قسم الصيانة الهندسية ومعدات المطابخ',
-      techPin: await hashSecretAsync(techPinPlain),
-      respPin: await hashSecretAsync(respPinPlain),
-      mgmtPin: await hashSecretAsync(mgmtPinPlain)
-    });
-    saveState();
-    closeModal('modal-add-hotel');
-    showAdminDashboard();
-    showToast('تم إضافة الفندق بنجاح');
-  }
-
-  function deleteHotel(hotelId) {
-    state.hotels = state.hotels.filter(h => h.id !== hotelId);
-    state.assets = state.assets.filter(a => a.hotelId !== hotelId);
-    saveState();
-    showAdminDashboard();
-    showToast('تم حذف الفندق ومعداته');
-  }
-
-  /* Fixed QR Code Modal */
-  function openQrLabelModal(assetId = '') {
-    const id = assetId || currentAssetId;
-    const asset = state.assets.find(a => a.id === id);
-    if (!asset) return;
+  /* Fixed QR Code Generator */
+  function openQrLabelModal() {
+    const asset = state.assets.find(a => a.id === currentAssetId);
     const hotel = state.hotels.find(h => h.id === asset.hotelId);
+    if (!asset) return;
 
-    const base = (state.baseUrl || window.location.href.split('?')[0]).replace(/\/$/, '');
-    const qrUrl = `${base}?hotel=${encodeURIComponent(asset.hotelId)}&asset=${encodeURIComponent(asset.id)}`;
+    const cleanBase = (state.baseUrl || window.location.href.split('?')[0]).replace(/\/$/, '');
+    const qrUrl = `${cleanBase}?hotel=${encodeURIComponent(asset.hotelId)}&asset=${encodeURIComponent(asset.id)}`;
 
     document.getElementById('qr-sticker-hotel').textContent = hotel ? hotel.name : '';
     document.getElementById('qr-sticker-name').textContent = asset.name;
-    document.getElementById('qr-sticker-code').textContent = `الكود: ${asset.code} | ID: ${asset.id}`;
+    document.getElementById('qr-sticker-code').textContent = asset.code;
     document.getElementById('qr-url-display').textContent = qrUrl;
 
-    const canvasBox = document.getElementById('qr-code-canvas');
-    canvasBox.innerHTML = '';
+    const qrBox = document.getElementById('qr-code-canvas');
+    qrBox.innerHTML = '';
     if (typeof QRCode !== 'undefined') {
-      new QRCode(canvasBox, {
-        text: qrUrl,
-        width: 170,
-        height: 170,
-        colorDark: '#0f172a',
-        colorLight: '#ffffff',
-        correctLevel: QRCode.CorrectLevel.H
-      });
+      new QRCode(qrBox, { text: qrUrl, width: 170, height: 170 });
     } else {
-      canvasBox.textContent = qrUrl;
+      qrBox.textContent = qrUrl;
     }
     openModal('modal-qr');
   }
 
-  /* Per-Hotel Branding & Welcome Customization + Footer After Text */
+  /* Branding, Company Owner & Footer Customization */
   function syncFooterAfterFromCompany() {
-    const compVal = (document.getElementById('brand-company-name').value || '').trim();
-    const afterName = compVal.replace(/^شركة\s+/i, '').trim() || 'الوتين للصيانة';
-    const previewEl = document.getElementById('footer-after-preview');
-    if (previewEl) previewEl.textContent = afterName;
+    const compName = document.getElementById('brand-company-name')?.value.trim() || 'شركة الوتين للصيانة';
+    const derivedAfter = compName.replace(/^شركة\s+/u, '').trim() || compName;
+    const prevEl = document.getElementById('footer-after-preview');
+    if (prevEl) prevEl.textContent = derivedAfter;
   }
 
   function loadHotelBrandingForm() {
     const hId = document.getElementById('brand-hotel-select').value;
     const h = state.hotels.find(x => x.id === hId);
     if (!h) return;
+    document.getElementById('brand-company-name').value = h.companyName || 'شركة الوتين للصيانة';
+    document.getElementById('brand-company-logo').value = h.companyLogo || '';
     document.getElementById('brand-hotel-name').value = h.name || '';
     document.getElementById('brand-hotel-city').value = h.city || '';
     document.getElementById('brand-hotel-logo').value = h.hotelLogo || '';
-    document.getElementById('brand-company-name').value = h.companyName || 'شركة الوتين للصيانة';
-    document.getElementById('brand-company-logo').value = h.companyLogo || '';
-    document.getElementById('brand-welcome-msg').value = h.welcomeMsg || '';
     document.getElementById('brand-report-footer').value = h.reportFooter || '';
+    document.getElementById('brand-welcome-msg').value = h.welcomeMsg || '';
     renderMiniPreview('brand-company-logo', 'prev-company-logo', '🏢');
     renderMiniPreview('brand-hotel-logo', 'prev-hotel-logo', '🏨');
     syncFooterAfterFromCompany();
@@ -4591,14 +4907,15 @@
     const compName = document.getElementById('brand-company-name').value.trim() || 'شركة الوتين للصيانة';
     const compLogo = sanitizeImageUrl(document.getElementById('brand-company-logo').value.trim());
     const applyAll = document.getElementById('brand-apply-all-hotels').checked;
+    const footerAfter = compName.replace(/^شركة\s+/u, '').trim() || compName;
 
+    h.companyName = compName;
+    h.companyLogo = compLogo;
     h.name = document.getElementById('brand-hotel-name').value.trim() || h.name;
     h.city = document.getElementById('brand-hotel-city').value.trim();
     h.hotelLogo = sanitizeImageUrl(document.getElementById('brand-hotel-logo').value.trim());
-    h.companyName = compName;
-    h.companyLogo = compLogo;
-    h.welcomeMsg = document.getElementById('brand-welcome-msg').value.trim();
     h.reportFooter = document.getElementById('brand-report-footer').value.trim();
+    h.welcomeMsg = document.getElementById('brand-welcome-msg').value.trim();
 
     if (applyAll) {
       state.hotels.forEach(item => {
@@ -4607,14 +4924,14 @@
       });
     }
 
-    state.footerCompanyAfter = compName.replace(/^شركة\s+/i, '').trim() || 'الوتين للصيانة';
+    state.footerCompanyAfter = footerAfter;
 
     saveState();
-    updateTopbar();
-    showToast('تم حفظ إعدادات مالك الموقع وشركة الصيانة والهوية والهامش بنجاح');
+    showAdminDashboard();
+    showToast('تم حفظ هوية مالك الموقع وشركة الصيانة والهامش بنجاح');
   }
 
-  /* Security: Hotel Codes, PINs & Admin Credentials */
+  /* Security Settings */
   function loadHotelPinsForm() {
     const hId = document.getElementById('sec-hotel-select').value;
     const h = state.hotels.find(x => x.id === hId);
@@ -4629,24 +4946,28 @@
     const hId = document.getElementById('sec-hotel-select').value;
     const h = state.hotels.find(x => x.id === hId);
     if (!h) return;
-    const newCode = document.getElementById('sec-hotel-code').value.trim();
+    const codeVal = document.getElementById('sec-hotel-code').value.trim();
     const techP = document.getElementById('sec-tech-pin').value.trim();
     const respP = document.getElementById('sec-resp-pin').value.trim();
     const mgmtP = document.getElementById('sec-mgmt-pin').value.trim();
-    if (newCode) h.hotelCode = newCode;
+    if (codeVal) h.hotelCode = codeVal;
     if (techP) h.techPin = await hashSecretAsync(techP);
     if (respP) h.respPin = await hashSecretAsync(respP);
     if (mgmtP) h.mgmtPin = await hashSecretAsync(mgmtP);
     delete h.techPinPlain;
     delete h.respPinPlain;
     delete h.mgmtPinPlain;
+    document.getElementById('sec-tech-pin').value = '';
+    document.getElementById('sec-resp-pin').value = '';
+    document.getElementById('sec-mgmt-pin').value = '';
     saveState();
-    showToast('تم حفظ رقم الفندق وتشفير أرقام PIN بنجاح');
+    renderAdminHotelsAndAssets();
+    showToast('تم تحديث رقم الفندق وأرقام PIN المشفرة بنجاح');
   }
 
   async function saveAdminCredentials() {
     const email = document.getElementById('sec-admin-email').value.trim();
-    const phone = document.getElementById('sec-admin-phone').value.trim();
+    const phone = (document.getElementById('sec-admin-phone')?.value || '').trim();
     const pass = document.getElementById('sec-admin-pass').value.trim();
     if (email) state.adminAuth.email = email;
     state.adminAuth.phone = phone;
@@ -4655,20 +4976,19 @@
       delete state.adminAuth.password;
       const auth = getFirebaseAuthInstance();
       if (auth && auth.currentUser) {
-        try {
-          await auth.currentUser.updatePassword(pass);
-        } catch (e) {}
+        auth.currentUser.updatePassword(pass).catch(() => {});
       }
     }
+    document.getElementById('sec-admin-pass').value = '';
     saveState();
     showToast('تم تحديث بيانات دخول الإدارة وتشفير كلمة المرور بنجاح');
   }
 
-  /* Cloud Sync & Base URL */
+  /* Cloud & Direct Admin Link */
   function saveBaseUrl() {
     state.baseUrl = document.getElementById('cloud-base-url').value.trim();
     saveState();
-    showToast('تم حفظ الرابط الأساسي لتوليد الباركود');
+    showToast('تم حفظ الرابط الأساسي للموقع');
   }
 
   function copyDirectAdminLink() {
@@ -4678,83 +4998,111 @@
     showToast('تم نسخ رابط الإدارة المباشر: ' + adminUrl);
   }
 
-  function saveFirebaseConfig() {
-    const cfgRaw = document.getElementById('firebase-config-input').value.trim();
-    state.firebaseConfig = cfgRaw;
-    saveState();
-    if (!cfgRaw) {
-      if (firestoreUnsubscribe) { firestoreUnsubscribe(); firestoreUnsubscribe = null; }
-      firestoreDb = null;
-      document.getElementById('cloud-status-text').textContent = 'الوضع الحالي: تخزين محلي (تم فصل الربط السحابي)';
-      showToast('تم مسح إعدادات Firebase والعودة للتخزين المحلي');
+  async function unlockFirebaseConfigWithPassword() {
+    const fbInp = document.getElementById('firebase-config-input');
+    if (!fbInp) return;
+    if (!fbInp.readOnly) return;
+    const entered = window.prompt('أدخل كلمة مرور إدارة الشركة لفك قفل تعديل إعدادات السحابة:');
+    if (entered === null) return;
+    const storedHash = state.adminAuth.passwordHash || state.adminAuth.password;
+    const ok = await verifySecretMatch(entered.trim(), storedHash);
+    if (!ok) {
+      showToast('كلمة مرور الإدارة غير صحيحة — تم إبقاء الإعدادات مقفلة', true);
       return;
     }
-    const parsed = parseFirebaseConfigInput(cfgRaw);
-    if (!parsed || !parsed.projectId || !isRealFirebaseApiKey(parsed.apiKey)) {
-      document.getElementById('cloud-status-text').textContent = 'صيغة JSON غير صحيحة أو مفتاح API غير حقيقي';
-      showToast('صيغة إعدادات Firebase غير صحيحة — يرجى لصق كائن firebaseConfig الحقيقي من لوحة تحكم Firebase', true);
-      return;
-    }
-    connectFirestoreSync(cfgRaw);
-    setTimeout(() => { pushStateToFirestore(); }, 350);
-    showToast('تم تفعيل الربط السحابي ومزامنة البيانات مع Firestore ☁️');
+    fbInp.readOnly = false;
+    fbInp.style.opacity = '1';
+    fbInp.style.cursor = 'text';
+    document.getElementById('btn-unlock-fb-config')?.classList.add('hidden');
+    document.getElementById('btn-save-fb-config')?.classList.remove('hidden');
+    fbInp.focus();
+    showToast('تم فك القفل — يمكنك تعديل إعدادات Firebase الآن');
   }
 
-  /* Stress Test: Generate 10 Hotels & 100 Assets */
+  function saveFirebaseConfig() {
+    const fbInp = document.getElementById('firebase-config-input');
+    const raw = fbInp.value.trim();
+    const parsed = parseFirebaseConfigInput(raw);
+    if (!parsed || !parsed.projectId || !isRealFirebaseApiKey(parsed.apiKey)) {
+      showToast('صيغة إعدادات Firebase غير صحيحة. تأكد من لصق firebaseConfig الصحيح.', true);
+      return;
+    }
+    state.firebaseConfig = JSON.stringify(parsed);
+    state.firebaseConfigRev = FIREBASE_CONFIG_REV;
+    fbInp.readOnly = true;
+    fbInp.style.opacity = '0.75';
+    fbInp.style.cursor = 'not-allowed';
+    document.getElementById('btn-unlock-fb-config')?.classList.remove('hidden');
+    document.getElementById('btn-save-fb-config')?.classList.add('hidden');
+    saveState();
+    connectFirestoreSync(state.firebaseConfig);
+    showToast('تم حفظ إعدادات السحابة وتفعيل المزامنة الحية ☁️');
+  }
+
+  /* Seed 10 Hotels & 100 Assets */
   async function seed10Hotels100Assets() {
-    const sampleNames = [
-      'مربع أرز ستانلس', 'غسالة أطباق هوبرت', 'فرن كونفكشن 10 صواني', 'قلاية بطاطس مزدوجة',
-      'فريزر أرضي Walk-in', 'ثلاجة عرض سلطات', 'عجانة مخبز 60 لتر', 'غسالة ملابس صناعية 50 كجم',
-      'مجفف ملابس بالبخار', 'مكواة رول مركزية'
+    const hotelNames = [
+      'فندق الصفوة المكي', 'فندق دار التوحيد', 'فندق أبراج الكسوة', 'فندق مكة هيلتون',
+      'فندق سويس أوتيل', 'فندق بولمان زمزم', 'فندق موفنبيك هاجر', 'فندق فيرمونت الساعة',
+      'فندق كونراد جبل عمر', 'فندق حياة ريجنسي'
     ];
-    const depts = ['المطبخ الرئيسي', 'قسم الاستيوارد', 'المخبز والحلواني', 'المغسلة المركزية', 'مطبخ البوفيه'];
+    const machineTemplates = [
+      { name: 'مربع أرز ستانلس ستيل', code: 'RW', model: 'RW-PRO', dept: 'المطبخ الساخن' },
+      { name: 'غسالة أطباق تجارية', code: 'DW', model: 'HOBART AMX', dept: 'قسم الغسيل' },
+      { name: 'فرن كومبي ستيمر 10 صواني', code: 'OV', model: 'RATIONAL SCC', dept: 'المطبخ الرئيسي' },
+      { name: 'قلاية بطاطس مزدوجة', code: 'FRY', model: 'PITCO-35', dept: 'المطبخ الساخن' },
+      { name: 'ثلاجة تبريد 4 أبواب', code: 'CH', model: 'WILLIAMS-4D', dept: 'المطبخ البارد' },
+      { name: 'فريزر تجميد أرضي', code: 'FZ', model: 'BITZER-EC', dept: 'المستودع' },
+      { name: 'عجانة مخبز 60 لتر', code: 'MX', model: 'SINMAG-60', dept: 'المخبز والحلواني' },
+      { name: 'غلاية مياه وقهوة مركزية', code: 'BL', model: 'BUNN-PRO', dept: 'البوفيه' },
+      { name: 'غسالة ملابس صناعية 50 كجم', code: 'WM', model: 'PRIMUS-50', dept: 'المغسلة المركزية' },
+      { name: 'مجفف ملابس بخاري', code: 'DR', model: 'PRIMUS-DX', dept: 'المغسلة المركزية' }
+    ];
     const statuses = ['operational', 'operational', 'operational', 'maintenance', 'broken'];
-    const compName = state.hotels[0]?.companyName || 'شركة الوتين للصيانة';
-    const compLogo = state.hotels[0]?.companyLogo || '';
 
     const newHotels = [];
     const newAssets = [];
 
-    for (let h = 1; h <= 10; h++) {
-      const hId = `HTL-${String(h).padStart(2, '0')}`;
+    const defaultTechPinHash = await hashSecretAsync('1111');
+    const defaultRespPinHash = await hashSecretAsync('2222');
+    const defaultMgmtPinHash = await hashSecretAsync('5555');
+
+    for (let i = 0; i < 10; i++) {
+      const hId = `HTL-${String(i + 1).padStart(2, '0')}`;
       newHotels.push({
         id: hId,
         hotelCode: hId,
-        name: `فندق مجموعة الضيافة (${h})`,
-        city: h % 2 === 0 ? 'المدينة المنورة' : 'مكة المكرمة',
+        name: hotelNames[i],
+        city: 'مكة المكرمة',
         hotelLogo: '',
-        companyName: compName,
-        companyLogo: compLogo,
-        welcomeMsg: `مرحباً بكم في بوابة الصيانة الذكية — فندق مجموعة الضيافة (${h})`,
-        reportFooter: 'معتمد من قسم الصيانة الهندسية ومعدات المطابخ',
-        techPin: await hashSecretAsync('1111'),
-        respPin: await hashSecretAsync('2222'),
-        mgmtPin: await hashSecretAsync('5555')
+        companyName: 'شركة الوتين للصيانة',
+        companyLogo: '',
+        welcomeMsg: 'مرحباً بك في نظام إدارة صيانة المعدات — امسح الباركود للمتابعة.',
+        reportFooter: 'معتمد من قسم الصيانة الهندسية',
+        techPin: defaultTechPinHash,
+        respPin: defaultRespPinHash,
+        mgmtPin: defaultMgmtPinHash
       });
 
-      for (let m = 1; m <= 10; m++) {
-        const idx = (m - 1) % sampleNames.length;
-        const status = statuses[(h + m) % statuses.length];
+      for (let j = 0; j < 10; j++) {
+        const tpl = machineTemplates[j];
         newAssets.push({
-          id: `AST-${h}-${String(m).padStart(2, '0')}`,
+          id: `AST-${i + 1}-${j + 1}`,
           hotelId: hId,
-          name: sampleNames[idx],
-          code: `EQ-${h}${String(m).padStart(2, '0')}`,
-          model: `PRO-${2020 + (m % 6)}`,
-          dept: depts[m % depts.length],
-          serial: `SN-${10000 + h*100 + m}`,
+          name: `${tpl.name} #${j + 1}`,
+          code: `${tpl.code}-${i + 1}${j + 1}`,
+          model: tpl.model,
+          dept: tpl.dept,
+          serial: `SN-${202600 + i * 10 + j}`,
           power: '380V / 3Ph',
-          status,
+          status: statuses[(i + j) % statuses.length],
           image: '',
           parts: [
-            { id: `P-${h}-${m}-1`, name: 'هيتر تسخين رئيسي', partNumber: `HT-${h}${m}`, specs: '380V / 4.5kW', stock: 2, image: '' },
-            { id: `P-${h}-${m}-2`, name: 'ثرموستات تحكم حراري', partNumber: `TH-${h}${m}`, specs: 'EGO 120°C', stock: 3, image: '' }
+            { id: `P-${i}-${j}-1`, name: 'هيتر تسخين / عنصر تشغيل رئيسي', partNumber: `PN-${100 + j}`, specs: '380V صناعي', stock: 2, image: '' }
           ],
-          requests: status !== 'operational' ? [
-            { id: `REQ-${h}-${m}`, type: 'maintenance', title: 'متابعة حالة المعدة', detail: 'فحص دوري مطلوب من فريق الصيانة', sender: 'مشرف القسم', date: '2026-12-15', status: 'pending' }
-          ] : [],
+          requests: [],
           logs: [
-            { id: `LOG-${h}-${m}`, tech: 'م. محمد الشربيني', type: 'صيانة وقائية دورية', details: 'فحص شامل وتشغيل تجريبي ناجح.', date: '2026-12-05' }
+            { id: `L-${i}-${j}`, tech: 'م. محمد الشربيني', type: 'صيانة وقائية دورية', details: 'فحص شامل وتشغيل تجريبي ناجح.', date: '2026-12-10' }
           ],
           comments: []
         });
@@ -4763,18 +5111,21 @@
 
     state.hotels = newHotels;
     state.assets = newAssets;
+    state.footerCompanyAfter = 'الوتين للصيانة';
     currentHotelId = newHotels[0].id;
     currentAssetId = newAssets[0].id;
     saveState();
     showAdminDashboard();
-    showToast('تم توليد 10 فنادق و 100 معدة بنجاح لاختبار الأداء الشامل!');
+    showToast('تم توليد 10 فنادق و100 معدة بنجاح لاختبار الأداء الكامل');
   }
 
-  /* ================= INITIALIZATION & URL ROUTING ================= */
-  window.addEventListener('DOMContentLoaded', async () => {
-    setupPwaManifestAndServiceWorker();
+  /* ================= URL PARAMETER ROUTING & BOOT ================= */
+  async function handleInitialRouting() {
     state = await normalizeSecretsInState(state);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+
+    setupPwaManifestAndServiceWorker();
+    renderFooterTexts();
     applyLanguageTexts();
 
     if (state.firebaseConfig) {
@@ -4786,66 +5137,66 @@
     const paramHotel = params.get('hotel');
     const paramAsset = params.get('asset');
 
-    if (paramHotel && state.hotels.some(h => h.id === paramHotel)) {
-      currentHotelId = paramHotel;
-    }
-    if (paramAsset && state.assets.some(a => a.id === paramAsset)) {
-      currentAssetId = paramAsset;
-      const foundAsset = state.assets.find(a => a.id === paramAsset);
-      if (foundAsset) {
-        currentHotelId = foundAsset.hotelId;
-        visitorQrScannedAssetId = foundAsset.id;
-      }
-    }
-
+    // 1. Direct Stealth Admin Link (?admin=1)
     if (paramAdmin === '1') {
-      const savedSess = loadPersistentSession();
-      if (savedSess && savedSess.role === 'admin') {
-        showAdminDashboard();
-      } else {
+      initStandaloneAppLoginView();
+      openAdminLoginModal();
+      return;
+    }
+
+    // 2. Direct QR Scan Link (?asset=...) -> Lock ONLY that single scanned machine on main screen
+    if (paramAsset) {
+      const targetAsset = state.assets.find(a => a.id === paramAsset);
+      if (targetAsset) {
+        lockedQrAssetId = targetAsset.id;
+        visitorQrScannedAssetId = targetAsset.id;
+        currentAssetId = targetAsset.id;
+        currentHotelId = targetAsset.hotelId;
         initStandaloneAppLoginView();
-        openAdminLoginModal();
+        return;
       }
-      return;
     }
 
-    // 1. If a specific machine/hotel QR code was scanned, open the QR Welcome Portal directly
-    if (paramAsset || paramHotel) {
-      initWelcomePortal();
-      document.getElementById('view-welcome').classList.remove('hidden');
-      return;
-    }
-
-    // 2. Restore saved login session automatically if available
+    // 3. Auto-restore persistent session if saved on this device
     const savedSession = loadPersistentSession();
     if (savedSession) {
       if (savedSession.role === 'admin') {
+        currentRole = 'admin';
+        if (savedSession.hotelId && state.hotels.some(h => h.id === savedSession.hotelId)) {
+          currentHotelId = savedSession.hotelId;
+        }
         showAdminDashboard();
         return;
       }
-      if (savedSession.hotelId && state.hotels.some(h => h.id === savedSession.hotelId)) {
-        currentHotelId = savedSession.hotelId;
-        currentRole = savedSession.role;
-        const hotelAssets = state.assets.filter(a => a.hotelId === currentHotelId);
-        if (savedSession.assetId && hotelAssets.some(a => a.id === savedSession.assetId)) {
-          currentAssetId = savedSession.assetId;
-        } else {
-          currentAssetId = hotelAssets[0]?.id || '';
+      if (['technician', 'responsible', 'hotel_admin'].includes(savedSession.role)) {
+        const validHotel = state.hotels.find(h => h.id === savedSession.hotelId);
+        if (validHotel) {
+          currentHotelId = validHotel.id;
+          currentRole = savedSession.role;
+          const validAsset = state.assets.find(a => a.id === savedSession.assetId && a.hotelId === validHotel.id)
+            || state.assets.find(a => a.hotelId === validHotel.id);
+          if (validAsset) {
+            currentAssetId = validAsset.id;
+            openMachineWorkspace();
+            return;
+          }
+          if (currentRole === 'responsible' || currentRole === 'hotel_admin') {
+            updateTopbar();
+            openHotelSummaryReport();
+            return;
+          }
         }
-        requestBrowserNotificationPermissionIfNeeded();
-        if (!currentAssetId && (currentRole === 'responsible' || currentRole === 'hotel_admin')) {
-          updateTopbar();
-          openHotelSummaryReport();
-          return;
-        }
-        openMachineWorkspace();
-        return;
       }
     }
 
-    // 3. Default Landing View: Centered Company Login Screen
+    // 4. Default main screen: Centered Company Login View
+    if (paramHotel && state.hotels.some(h => h.id === paramHotel)) {
+      currentHotelId = paramHotel;
+    }
     initStandaloneAppLoginView();
-  });
+  }
+
+  window.addEventListener('DOMContentLoaded', handleInitialRouting);
 </script>
 </body>
 </html>
