@@ -2960,6 +2960,33 @@
     }
   }
 
+  const FIRESTORE_SETTINGS_DOC = ['settings', 'global'];
+  const MIGRATION_FLAG_KEY = 'MULTI_HOTEL_CMMS_V8_MIGRATED';
+  let hotelUnsubscribes = [];
+  let settingsUnsubscribe = null;
+  let dirtyHotelIds = new Set();
+  let syncFlushTimer = null;
+
+  function detachFirestoreListeners() {
+    if (firestoreUnsubscribe) { firestoreUnsubscribe(); firestoreUnsubscribe = null; }
+    if (settingsUnsubscribe) { settingsUnsubscribe(); settingsUnsubscribe = null; }
+    hotelUnsubscribes.forEach(u => { try { u(); } catch (e) {} });
+    hotelUnsubscribes = [];
+  }
+
+  function buildCleanHotelDoc(h) {
+    const copy = JSON.parse(JSON.stringify(h || {}));
+    delete copy.techPinPlain;
+    delete copy.respPinPlain;
+    delete copy.mgmtPinPlain;
+    return copy;
+  }
+
+  function buildCleanAssetDoc(a) {
+    const copy = JSON.parse(JSON.stringify(a || {}));
+    return copy;
+  }
+
   function connectFirestoreSync(rawConfig) {
     const app = getUnifiedFirebaseApp(rawConfig);
     const statusEl = document.getElementById('cloud-status-text');
@@ -2972,119 +2999,213 @@
       const auth = app.auth ? app.auth() : null;
       firestoreDb = app.firestore();
 
-      const attachListener = () => {
-        if (firestoreUnsubscribe) {
-          firestoreUnsubscribe();
-          firestoreUnsubscribe = null;
-        }
+      const attachSegmentedListeners = () => {
+        detachFirestoreListeners();
 
-        const docRef = firestoreDb.collection(FIRESTORE_DOC_PATH[0]).doc(FIRESTORE_DOC_PATH[1]);
-        firestoreUnsubscribe = docRef.onSnapshot(async (snap) => {
-          if (snap.exists) {
-            const remoteData = snap.data();
-            if (remoteData && Array.isArray(remoteData.hotels) && Array.isArray(remoteData.assets)) {
-              const remoteTs = remoteData.updatedAt ? Date.parse(remoteData.updatedAt) : 0;
-              const localTs = state.updatedAt ? Date.parse(state.updatedAt) : 0;
-              if (localTs && remoteTs && remoteTs < localTs) {
+        // 1. Global settings listener (small doc)
+        const settingsRef = firestoreDb.collection(FIRESTORE_SETTINGS_DOC[0]).doc(FIRESTORE_SETTINGS_DOC[1]);
+        settingsUnsubscribe = settingsRef.onSnapshot(async (snap) => {
+          if (!snap.exists) return;
+          const d = snap.data() || {};
+          isApplyingRemoteState = true;
+          if (d.footerCompanyAfter) state.footerCompanyAfter = d.footerCompanyAfter;
+          if (d.baseUrl) state.baseUrl = d.baseUrl;
+          if (d.adminAuth) {
+            const localSess = loadPersistentSession();
+            const remoteEpoch = Number(d.adminAuth.authEpoch || 1);
+            const sessEpoch = Number((localSess && localSess.authEpoch) || 1);
+            state.adminAuth = await normalizeSecretsInState({ adminAuth: d.adminAuth }).then(x => x.adminAuth);
+            if (localSess && localSess.role === 'admin' && remoteEpoch > sessEpoch) {
+              isApplyingRemoteState = false;
+              clearPersistentSession();
+              currentRole = 'welcome';
+              initStandaloneAppLoginView();
+              showToast('تم تغيير كلمة مرور الإدارة — تم تسجيل الخروج تلقائياً لحماية الحساب', true);
+              return;
+            }
+          }
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          renderFooterTexts();
+          refreshActiveViewAfterSync();
+          isApplyingRemoteState = false;
+        }, () => {});
+
+        // 2. Hotels & their scoped assets listeners (fast, avoids single-doc 1MB bottleneck)
+        const hotelsCol = firestoreDb.collection('hotels');
+        const unsubHotels = hotelsCol.onSnapshot(async (hSnap) => {
+          if (hSnap.empty) {
+            // One-time migration fallback from legacy cmms_sync/main_state
+            const legacyRef = firestoreDb.collection(FIRESTORE_DOC_PATH[0]).doc(FIRESTORE_DOC_PATH[1]);
+            const legacySnap = await legacyRef.get().catch(() => null);
+            if (legacySnap && legacySnap.exists) {
+              const legacy = legacySnap.data() || {};
+              if (Array.isArray(legacy.hotels) && legacy.hotels.length) {
+                await migrateLegacyStateToSegmented(legacy);
                 return;
               }
-              const payload = await normalizeSecretsInState({
-                adminAuth: remoteData.adminAuth || state.adminAuth,
-                footerCompanyAfter: remoteData.footerCompanyAfter || state.footerCompanyAfter,
-                baseUrl: remoteData.baseUrl || state.baseUrl,
-                firebaseConfig: state.firebaseConfig,
-                updatedAt: remoteData.updatedAt || new Date().toISOString(),
-                hotels: remoteData.hotels,
-                assets: remoteData.assets
-              });
-              const sig = JSON.stringify({
-                hotels: payload.hotels,
-                assets: payload.assets,
-                baseUrl: payload.baseUrl,
-                footerCompanyAfter: payload.footerCompanyAfter
-              });
-              if (sig !== lastSyncedSignature) {
-                isApplyingRemoteState = true;
-                lastSyncedSignature = sig;
-                const localSess = loadPersistentSession();
-                const remoteEpoch = Number((payload.adminAuth && payload.adminAuth.authEpoch) || 1);
-                const sessEpoch = Number((localSess && localSess.authEpoch) || 1);
-                state = payload;
-                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-                if (localSess && localSess.role === 'admin' && remoteEpoch > sessEpoch) {
-                  isApplyingRemoteState = false;
-                  clearPersistentSession();
-                  currentRole = 'welcome';
-                  initStandaloneAppLoginView();
-                  showToast('تم تغيير كلمة مرور الإدارة — تم تسجيل الخروج تلقائياً لحماية الحساب', true);
-                  return;
-                }
-                updateNotificationBell();
-                checkAndAlertNewRequestsForStaff();
-                refreshActiveViewAfterSync();
-                isApplyingRemoteState = false;
-              }
             }
-          } else if (!isApplyingRemoteState) {
-            pushStateToFirestore();
+            if (!isApplyingRemoteState && state.hotels && state.hotels.length) {
+              pushStateToFirestore(currentRole === 'admin' ? null : [currentHotelId]);
+            }
+            return;
           }
-          if (statusEl) statusEl.textContent = 'المزامنة السحابية الحية نشطة (Firebase Firestore) ✅';
+
+          const remoteHotels = [];
+          const activeIds = new Set();
+          for (const doc of hSnap.docs) {
+            const hData = doc.data() || {};
+            const hId = hData.id || doc.id;
+            activeIds.add(hId);
+            remoteHotels.push({ ...hData, id: hId });
+          }
+
+          const normalized = await normalizeSecretsInState({
+            adminAuth: state.adminAuth,
+            hotels: remoteHotels,
+            assets: state.assets
+          });
+
+          isApplyingRemoteState = true;
+          state.hotels = normalized.hotels;
+          ensureAllCategoriesAndAssetsMapped();
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          refreshActiveViewAfterSync();
+          isApplyingRemoteState = false;
+
+          // Attach per-hotel assets subcollection listeners
+          hotelUnsubscribes.forEach(u => { try { u(); } catch (e) {} });
+          hotelUnsubscribes = [];
+
+          activeIds.forEach((hId) => {
+            const unsubAssets = hotelsCol.doc(hId).collection('assets').onSnapshot((aSnap) => {
+              const hotelAssets = aSnap.docs.map(d => ({ ...d.data(), id: d.data().id || d.id, hotelId: hId }));
+              const otherAssets = state.assets.filter(a => a.hotelId !== hId);
+              const merged = [...otherAssets, ...hotelAssets];
+              const sig = JSON.stringify(merged.map(a => [a.id, a.status, (a.requests||[]).length, (a.logs||[]).length]));
+              if (sig === lastSyncedSignature) return;
+              lastSyncedSignature = sig;
+              isApplyingRemoteState = true;
+              state.assets = merged;
+              ensureAllCategoriesAndAssetsMapped();
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              updateNotificationBell();
+              checkAndAlertNewRequestsForStaff();
+              refreshActiveViewAfterSync();
+              isApplyingRemoteState = false;
+            }, () => {});
+            hotelUnsubscribes.push(unsubAssets);
+          });
+
+          if (statusEl) statusEl.textContent = 'المزامنة السحابية المقسّمة نشطة (Hotels + Assets) ✅';
         }, (err) => {
           if (statusEl) statusEl.textContent = 'تنبيه السحابة: تحقق من قواعد Firestore (' + err.code + ')';
         });
+        hotelUnsubscribes.push(unsubHotels);
+      };
+
+      const start = () => {
+        attachSegmentedListeners();
       };
 
       if (auth) {
         if (auth.currentUser) {
-          attachListener();
+          start();
         } else {
-          auth.signInAnonymously().then(() => {
-            attachListener();
-          }).catch((authErr) => {
+          auth.signInAnonymously().then(start).catch((authErr) => {
             if (statusEl) statusEl.textContent = 'فعّل Anonymous Auth في Firebase (' + authErr.code + ')';
           });
         }
       } else {
-        attachListener();
+        start();
       }
     } catch (err) {
       if (statusEl) statusEl.textContent = 'خطأ في تهيئة Firebase: ' + err.message;
     }
   }
 
-  function pushStateToFirestore() {
-    if (!firestoreDb || isApplyingRemoteState) return;
+  async function migrateLegacyStateToSegmented(legacy) {
+    if (!firestoreDb) return;
     try {
+      const batch = firestoreDb.batch();
       const nowIso = new Date().toISOString();
-      state.updatedAt = nowIso;
-      const cleanPayload = JSON.parse(JSON.stringify({
-        adminAuth: state.adminAuth,
-        footerCompanyAfter: state.footerCompanyAfter,
-        baseUrl: state.baseUrl,
-        hotels: state.hotels,
-        assets: state.assets,
+      const settingsRef = firestoreDb.collection(FIRESTORE_SETTINGS_DOC[0]).doc(FIRESTORE_SETTINGS_DOC[1]);
+      batch.set(settingsRef, {
+        footerCompanyAfter: legacy.footerCompanyAfter || state.footerCompanyAfter || 'الوتين للصيانة',
+        baseUrl: legacy.baseUrl || state.baseUrl || '',
+        adminAuth: legacy.adminAuth || state.adminAuth,
         updatedAt: nowIso
-      }));
-      if (Array.isArray(cleanPayload.hotels)) {
-        cleanPayload.hotels.forEach(h => {
-          delete h.techPinPlain;
-          delete h.respPinPlain;
-          delete h.mgmtPinPlain;
+      }, { merge: true });
+
+      (legacy.hotels || []).forEach(h => {
+        const hRef = firestoreDb.collection('hotels').doc(h.id);
+        batch.set(hRef, buildCleanHotelDoc(h), { merge: true });
+      });
+      await batch.commit();
+
+      const assets = legacy.assets || [];
+      for (let i = 0; i < assets.length; i += 350) {
+        const aBatch = firestoreDb.batch();
+        assets.slice(i, i + 350).forEach(a => {
+          if (!a.hotelId) return;
+          const aRef = firestoreDb.collection('hotels').doc(a.hotelId).collection('assets').doc(a.id);
+          aBatch.set(aRef, buildCleanAssetDoc(a), { merge: true });
         });
+        await aBatch.commit();
       }
-      if (cleanPayload.adminAuth) {
-        delete cleanPayload.adminAuth.password;
-      }
-      lastSyncedSignature = JSON.stringify({
-        hotels: cleanPayload.hotels,
-        assets: cleanPayload.assets,
-        baseUrl: cleanPayload.baseUrl,
-        footerCompanyAfter: cleanPayload.footerCompanyAfter
-      });
-      firestoreDb.collection(FIRESTORE_DOC_PATH[0]).doc(FIRESTORE_DOC_PATH[1]).set(cleanPayload).catch((err) => {
-        console.warn('Firestore write error:', err);
-      });
+      localStorage.setItem(MIGRATION_FLAG_KEY, '1');
+      showToast('تم ترحيل البيانات للهيكل السحابي المقسّم بنجاح ✅');
     } catch (e) {}
+  }
+
+  function pushStateToFirestore(targetHotelIds = null) {
+    if (!firestoreDb || isApplyingRemoteState) return;
+    if (Array.isArray(targetHotelIds)) {
+      targetHotelIds.forEach(id => { if (id) dirtyHotelIds.add(id); });
+    } else {
+      state.hotels.forEach(h => dirtyHotelIds.add(h.id));
+    }
+    clearTimeout(syncFlushTimer);
+    syncFlushTimer = setTimeout(async () => {
+      if (!firestoreDb || isApplyingRemoteState) return;
+      try {
+        const nowIso = new Date().toISOString();
+        state.updatedAt = nowIso;
+
+        const cleanAdmin = { ...(state.adminAuth || {}) };
+        delete cleanAdmin.password;
+
+        const settingsRef = firestoreDb.collection(FIRESTORE_SETTINGS_DOC[0]).doc(FIRESTORE_SETTINGS_DOC[1]);
+        await settingsRef.set({
+          footerCompanyAfter: state.footerCompanyAfter,
+          baseUrl: state.baseUrl,
+          adminAuth: cleanAdmin,
+          updatedAt: nowIso
+        }, { merge: true });
+
+        const idsToFlush = dirtyHotelIds.size ? Array.from(dirtyHotelIds) : state.hotels.map(h => h.id);
+        dirtyHotelIds.clear();
+
+        for (const hId of idsToFlush) {
+          const hotel = state.hotels.find(h => h.id === hId);
+          if (!hotel) continue;
+          const hRef = firestoreDb.collection('hotels').doc(hotel.id);
+          await hRef.set({ ...buildCleanHotelDoc(hotel), updatedAt: nowIso }, { merge: true });
+
+          const hAssets = state.assets.filter(a => a.hotelId === hotel.id);
+          for (let i = 0; i < hAssets.length; i += 350) {
+            const batch = firestoreDb.batch();
+            hAssets.slice(i, i + 350).forEach(a => {
+              const aRef = hRef.collection('assets').doc(a.id);
+              batch.set({ ...buildCleanAssetDoc(a), updatedAt: nowIso }, { merge: true });
+            });
+            await batch.commit();
+          }
+        }
+        lastSyncedSignature = JSON.stringify(state.assets.map(a => [a.id, a.status, (a.requests||[]).length, (a.logs||[]).length]));
+      } catch (e) {
+        console.warn('Segmented Firestore write error:', e);
+      }
+    }, 250);
   }
 
   function saveState() {
