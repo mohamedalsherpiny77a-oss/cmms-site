@@ -130,6 +130,109 @@
       color: #fff;
     }
 
+    
+    /* Hotel Category / Section Filter Pills */
+    .cat-pills-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .cat-pill {
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: #0b1220;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .cat-pill:hover { border-color: rgba(56, 189, 248, 0.5); color: #e2e8f0; }
+    .cat-pill.active {
+      background: rgba(14, 165, 233, 0.18);
+      border-color: var(--primary);
+      color: #38bdf8;
+    }
+    .section-group-box {
+      background: #0b1220;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .section-group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px dashed var(--border-color);
+    }
+
+    
+    /* Big Clickable Section / Department Icon Cards */
+    .big-cat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .big-cat-card {
+      background: linear-gradient(145deg, #0f172a 0%, #172033 100%);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    }
+    .big-cat-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 26px rgba(14, 165, 233, 0.22);
+    }
+    .big-cat-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.1rem;
+    }
+    .big-cat-title {
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: #f8fafc;
+    }
+    .big-cat-count {
+      font-size: 0.8rem;
+      color: #38bdf8;
+      font-weight: 700;
+      background: rgba(14, 165, 233, 0.12);
+      padding: 3px 12px;
+      border-radius: 999px;
+    }
+    .big-cat-issues {
+      font-size: 0.74rem;
+      color: #fbbf24;
+      font-weight: 700;
+    }
+
     /* Status Badges */
     .badge {
       display: inline-flex;
@@ -740,12 +843,45 @@
       </div>
     </section>
 
+    
+    <!-- ================= 1.5. BIG DEPARTMENT / SECTION ICONS VIEW ================= -->
+    <section id="view-sections" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+        <div>
+          <h1 id="sections-view-title" style="font-size:1.38rem;font-weight:900;">🗂️ أقسام المعدات داخل الفندق</h1>
+          <div id="sections-view-subtitle" style="font-size:0.86rem;color:var(--text-muted);">اضغط على أي قسم لفتح المعدات التابعة له</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btn-sections-back-admin" class="btn btn-primary btn-sm hidden" onclick="showAdminDashboard()">⬅ العودة للوحة إدارة الشركة</button>
+          <button id="btn-sections-manage-cats" class="btn btn-amber btn-sm hidden" onclick="openManageCategoriesModal(currentHotelId)">🗂️ إدارة الأقسام</button>
+          <button class="btn btn-outline btn-sm" onclick="openHotelSectionsView(currentHotelId)">🔄 تحديث</button>
+        </div>
+      </div>
+
+      <!-- Step 1: Big Category Icon Cards -->
+      <div id="sections-cards-container" class="big-cat-grid"></div>
+
+      <!-- Step 2: Equipment inside selected Category (shown when clicking a category card) -->
+      <div id="sections-assets-wrapper" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;background:#0b1220;padding:12px 16px;border-radius:14px;border:1px solid var(--border-color);">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="backToBigSectionsGrid()">⬅ العودة لكل الأقسام</button>
+            <strong id="selected-section-heading" style="font-size:1.1rem;color:#38bdf8;">📁 القسم</strong>
+          </div>
+          <button id="btn-add-machine-in-section" class="btn btn-emerald btn-sm hidden" onclick="openAddMachineModal(currentHotelId, activeSelectedSection)">➕ إضافة معدة لهذا القسم</button>
+        </div>
+        <div id="sections-assets-grid" class="grid-3"></div>
+      </div>
+    </section>
+
     <!-- ================= 2. MACHINE WORKSPACE ================= -->
     <section id="view-machine" class="hidden">
       <!-- Navigation & Action Strip -->
       <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px;">
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
           <button id="btn-back-to-admin" class="btn btn-primary btn-sm hidden" onclick="showAdminDashboard()">⬅ العودة للوحة إدارة الشركة</button>
+          <button id="btn-back-to-sections" class="btn btn-outline btn-sm hidden" onclick="openHotelSectionsView(currentHotelId)">🗂️ العودة للأقسام</button>
+          <select id="machine-category-filter" style="min-width: 170px;" onchange="onMachineCategoryFilterChange(this.value)"></select>
           <select id="machine-switcher" style="min-width: 240px;" onchange="switchCurrentAsset(this.value)"></select>
         </div>
 
@@ -878,6 +1014,7 @@
                 <label id="lbl-log-part-qty">الكمية المخصومة من المستودع:</label>
                 <input type="number" id="log-part-qty" value="1" min="1" step="1">
               </div>
+            </div>
             <div style="margin-bottom: 10px;">
               <label id="lbl-log-details">تفاصيل الإصلاح وقطع الغيار المستخدمة:</label>
               <textarea id="log-details" rows="2" placeholder="تم فحص الدائرة الكهربائية وتغيير الثرموستات..."></textarea>
@@ -918,7 +1055,7 @@
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
           <button class="btn btn-primary btn-sm" onclick="openAddHotelModal()">🏨 + إضافة فندق</button>
-          <button class="btn btn-emerald btn-sm" onclick="openAddMachineModal()">⚙️ + إضافة معدة</button>
+          <button class="btn btn-amber btn-sm" onclick="openManageCategoriesModal()">🗂️ إدارة أقسام الفنادق</button>
         </div>
       </div>
 
@@ -992,7 +1129,7 @@
                 <span>تطبيق اسم وشعار مالك الموقع وشركة الصيانة على جميع الفنادق</span>
               </label>
               <div style="font-size:0.76rem;color:var(--text-muted);">
-                الهامش: جميع الحقوق محفوظة ل<span style="color:#38bdf8;font-weight:700;">إدارة شركة</span> <strong id="footer-after-preview">الوتين للصيانة</strong>
+                الهامش: جميع الحقوق محفوظة ل<span style="color:#38bdf8;font-weight:700;">إدارة</span> <strong id="footer-after-preview">الوتين للصيانة</strong>
               </div>
             </div>
           </div>
@@ -1124,7 +1261,7 @@
   <!-- FOOTER (Stealth Company Admin Trigger on "إدارة شركة") -->
   <footer class="app-footer">
     <div style="max-width:1180px;margin:0 auto;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;">
-      <span id="footer-rights-prefix">جميع الحقوق محفوظة ل</span><a href="javascript:void(0)" id="footer-company-admin-link" class="stealth-admin-trigger" onclick="openAdminLoginModal()">إدارة شركة</a> <span id="footer-company-after-text">الوتين للصيانة</span>
+      <span id="footer-rights-prefix">جميع الحقوق محفوظة ل</span><a href="javascript:void(0)" id="footer-company-admin-link" class="stealth-admin-trigger" onclick="openAdminLoginModal()">إدارة</a> <span id="footer-company-after-text">الوتين للصيانة</span>
     </div>
   </footer>
 
@@ -1328,13 +1465,17 @@
       </div>
       <div class="grid-2" style="margin-bottom:10px;">
         <div>
+          <label>القسم الرئيسي بالفندق:</label>
+          <select id="mach-category-select"></select>
+        </div>
+        <div>
           <label>الموديل (Model):</label>
           <input type="text" id="mach-model" placeholder="HOBART AMX">
         </div>
-        <div>
-          <label>القسم / الموقع:</label>
-          <input type="text" id="mach-dept" placeholder="قسم الغسيل - المطبخ الرئيسي">
-        </div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label>الموقع التفصيلي داخل القسم:</label>
+        <input type="text" id="mach-dept" placeholder="قسم الغسيل - المطبخ الرئيسي">
       </div>
       <div class="grid-2" style="margin-bottom:10px;">
         <div>
@@ -1475,6 +1616,29 @@
   <!-- Hidden Printable A4 Container -->
   <div id="printable-report-area"></div>
 
+  
+  <!-- Modal: Manage Hotel Internal Categories / Sections (Company Admin Only) -->
+  <div id="modal-manage-categories" class="modal-backdrop">
+    <div class="modal-box" style="max-width:540px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h3 style="font-size:1.08rem;font-weight:900;">🗂️ إدارة أقسام الفندق الداخلية</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('modal-manage-categories')">✕</button>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label>اختر الفندق:</label>
+        <select id="cat-mgr-hotel-select" onchange="renderCategoryManagerList()"></select>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:14px;">
+        <input type="text" id="cat-mgr-new-name" placeholder="مثال: معدات المطبخ، التكييفات، المضخات، المغاسل..." onkeydown="if(event.key==='Enter') addHotelCategory()">
+        <button type="button" class="btn btn-emerald" onclick="addHotelCategory()">➕ إضافة قسم</button>
+      </div>
+      <div id="cat-mgr-list" style="display:flex;flex-direction:column;gap:8px;max-height:280px;overflow-y:auto;"></div>
+      <p style="font-size:0.78rem;color:var(--text-muted);margin-top:10px;">
+        تظهر هذه الأقسام تلقائياً للإدارة، الفني، المهندس، وإدارة الفندق لتنظيم المعدات داخل كل فندق.
+      </p>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast-box" class="toast hidden"></div>
 
@@ -1508,7 +1672,7 @@
   function sanitizeImageUrl(url) {
     const val = String(url || '').trim();
     if (!val) return '';
-    if (/^data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,[a-zA-Z0-9+/=]+$/i.test(val)) {
+    if (/^data:image\/(png|jpeg|jpg|gif|webp);base64,[a-zA-Z0-9+/=]+$/i.test(val)) {
       return val;
     }
     try {
@@ -1783,7 +1947,7 @@
       actualPrintBtn: '🖨️ طباعة فعلية / حفظ PDF',
       closeBtn: 'إغلاق',
       footerPrefix: 'جميع الحقوق محفوظة ل',
-      footerLinkText: 'إدارة شركة',
+      footerLinkText: 'إدارة',
       toastStatusUpdated: 'تم تحديث حالة المعدة بنجاح',
       toastPartReqSent: 'تم إرسال طلب قطعة الغيار وتنبيه الإدارة والفني 🔔',
       toastMaintReqSent: 'تم إرسال طلب الصيانة بنجاح 🔔',
@@ -3305,6 +3469,8 @@
     applyLanguageTexts();
     document.getElementById('main-topbar').classList.add('hidden');
     document.getElementById('view-welcome').classList.add('hidden');
+    document.getElementById('view-sections')?.classList.add('hidden');
+    document.getElementById('view-sections')?.classList.add('hidden');
     document.getElementById('view-machine').classList.add('hidden');
     document.getElementById('view-admin').classList.add('hidden');
     document.getElementById('view-app-login').classList.remove('hidden');
@@ -3319,7 +3485,7 @@
     logoBox.innerHTML = safeCompLogo ? `<img src="${escapeHtml(safeCompLogo)}" alt="شعار الشركة">` : 'شركة';
 
     const dl = document.getElementById('app-hotels-datalist');
-    dl.innerHTML = state.hotels.map(h => `<option value="${h.hotelCode || h.id}">${h.name}</option>`).join('');
+    dl.innerHTML = state.hotels.map(h => `<option value="${escapeHtml(h.hotelCode || h.id)}">${escapeHtml(h.name)}</option>`).join('');
 
     const codeInput = document.getElementById('app-hotel-code-input');
     if (!codeInput.value.trim() && primaryHotel) {
@@ -3388,13 +3554,7 @@
     if (remember) savePersistentSession(currentRole, currentHotelId, currentAssetId);
     requestBrowserNotificationPermissionIfNeeded();
 
-    if (!currentAssetId && (currentRole === 'responsible' || currentRole === 'hotel_admin')) {
-      document.getElementById('view-app-login').classList.add('hidden');
-      updateTopbar();
-      openHotelSummaryReport();
-      return;
-    }
-    openMachineWorkspace();
+    openHotelSectionsView(currentHotelId);
   }
 
   function openQrWelcomeFromApp() {
@@ -3412,7 +3572,7 @@
     applyLanguageTexts();
     document.getElementById('view-app-login').classList.add('hidden');
     const hotelSel = document.getElementById('welcome-hotel-select');
-    hotelSel.innerHTML = state.hotels.map(h => `<option value="${h.id}">${h.name}</option>`).join('');
+    hotelSel.innerHTML = state.hotels.map(h => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join('');
     if (!state.hotels.some(h => h.id === currentHotelId) && state.hotels.length) {
       currentHotelId = state.hotels[0].id;
     }
@@ -3557,6 +3717,7 @@
   function goToWelcomePortal() {
     currentRole = 'welcome';
     document.getElementById('main-topbar').classList.add('hidden');
+    document.getElementById('view-sections')?.classList.add('hidden');
     document.getElementById('view-machine').classList.add('hidden');
     document.getElementById('view-admin').classList.add('hidden');
     document.getElementById('view-app-login').classList.add('hidden');
@@ -3737,6 +3898,7 @@
   /* ================= MACHINE WORKSPACE ================= */
   function openMachineWorkspace() {
     document.getElementById('view-welcome').classList.add('hidden');
+    document.getElementById('view-sections')?.classList.add('hidden');
     document.getElementById('view-admin').classList.add('hidden');
     document.getElementById('view-app-login').classList.add('hidden');
     document.getElementById('view-machine').classList.remove('hidden');
@@ -3749,10 +3911,26 @@
       savePersistentSession(currentRole, currentHotelId, currentAssetId);
     }
 
+    const currentHotelObj = state.hotels.find(h => h.id === currentHotelId);
+    const hotelCats = ensureHotelCategories(currentHotelObj);
+    const catFilterEl = document.getElementById('machine-category-filter');
+    if (catFilterEl) {
+      catFilterEl.innerHTML = `<option value="ALL">كل الأقسام (${hotelCats.length})</option>` +
+        hotelCats.map(c => `<option value="${escapeHtml(c)}">📁 ${escapeHtml(c)}</option>`).join('');
+      if (currentMachineCategoryFilter !== 'ALL' && !hotelCats.includes(currentMachineCategoryFilter)) {
+        currentMachineCategoryFilter = 'ALL';
+      }
+      catFilterEl.value = currentMachineCategoryFilter;
+    }
     const hotelAssets = state.assets.filter(a => a.hotelId === currentHotelId);
+    const visibleAssets = currentMachineCategoryFilter === 'ALL'
+      ? hotelAssets
+      : hotelAssets.filter(a => (a.category || inferAssetCategory(a)) === currentMachineCategoryFilter);
     const switcher = document.getElementById('machine-switcher');
-    switcher.innerHTML = hotelAssets.map(a => `<option value="${a.id}">${escapeHtml(a.name)} (${escapeHtml(a.code)})</option>`).join('');
-    switcher.value = asset.id;
+    switcher.innerHTML = visibleAssets.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${escapeHtml(a.code)})</option>`).join('');
+    if (visibleAssets.some(a => a.id === asset.id)) {
+      switcher.value = asset.id;
+    }
 
     const isVisitor = currentRole === 'visitor';
     const isAdmin = currentRole === 'admin';
@@ -3764,8 +3942,10 @@
     const canSubmitPartRequest = !isVisitor && !isTech && !isHotelAdmin;
 
     switcher.classList.toggle('hidden', isVisitor);
+    const _cf = document.getElementById('machine-category-filter'); if (_cf) _cf.classList.toggle('hidden', isVisitor);
     document.getElementById('btn-print-machine-report').classList.toggle('hidden', isVisitor);
     document.getElementById('btn-back-to-admin').classList.toggle('hidden', !isAdmin);
+    document.getElementById('btn-back-to-sections')?.classList.toggle('hidden', isVisitor);
     document.getElementById('btn-show-qr-modal').classList.toggle('hidden', !isAdmin);
     document.getElementById('admin-machine-edit-bar').classList.toggle('hidden', !isAdmin);
     document.getElementById('btn-add-part').classList.toggle('hidden', !canAddParts);
@@ -3910,7 +4090,7 @@
       <div class="part-card">
         <div>
           <div class="part-thumb">
-            ${safePartImg ? `<img src="${escapeHtml(safePartImg)}" alt="${escapeHtml(p.name)}">` : `<img src="${generatePartMockupDataUrl(p.name, p.partNumber)}" alt="${escapeHtml(p.name)}">`}
+            ${safePartImg ? `<img src="${escapeHtml(safePartImg)}" alt="${escapeHtml(p.name)}">` : `<img src="${escapeHtml(generatePartMockupDataUrl(p.name, p.partNumber))}" alt="${escapeHtml(p.name)}">`}
           </div>
           <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
             <strong style="font-size:0.95rem;">${escapeHtml(p.name)}</strong>
@@ -4198,6 +4378,7 @@
     if (!details) { showToast(t('toastNeedLogDetails'), true); return; }
 
     let stockMsg = '';
+    let replacedInfo = null;
     if (type === 'استبدال قطعة غيار') {
       const selectedPartId = document.getElementById('log-part-select')?.value || '';
       const qtyVal = document.getElementById('log-part-qty')?.value || '1';
@@ -4214,7 +4395,26 @@
         stockMsg = ' — لا توجد قطع مسجلة لهذه المعدة للخصم منها';
       } else {
         stockMsg = ` — تم خصم ${res.deducted} من (${res.partName}) والمتبقي ${res.remaining}`;
+        replacedInfo = res;
       }
+    }
+
+    if (replacedInfo) {
+      const hotel = state.hotels.find(h => h.id === asset.hotelId);
+      const lowStockWarn = replacedInfo.remaining <= 1 ? ' ⚠️ (مخزون منخفض!)' : '';
+      const alertTitle = `🔩 تنبيه استبدال قطعة غيار — ${hotel ? hotel.name : ''}`;
+      const alertBody = `${asset.name} (${asset.code}): تم استبدال ${replacedInfo.deducted} من (${replacedInfo.partName}) بواسطة ${tech} • المتبقي: ${replacedInfo.remaining}${lowStockWarn}`;
+      asset.requests = asset.requests || [];
+      asset.requests.unshift({
+        id: 'REQ-REP-' + Date.now(),
+        type: 'part',
+        title: `تنبيه استبدال قطعة: ${replacedInfo.partName}${lowStockWarn}`,
+        detail: `تم خصم ${replacedInfo.deducted} | المتبقي بالمخزن: ${replacedInfo.remaining} | ملاحظة: ${details}`,
+        sender: tech,
+        date: new Date().toLocaleString('ar-EG'),
+        status: 'pending'
+      });
+      triggerSystemAlert(alertTitle, alertBody, 'rep-' + Date.now());
     }
 
     asset.logs = asset.logs || [];
@@ -4309,7 +4509,7 @@
           <div style="display:flex;align-items:center;gap:10px;">
             ${sanitizeImageUrl(hotel.companyLogo) ? `<img src="${escapeHtml(sanitizeImageUrl(hotel.companyLogo))}" style="width:52px;height:52px;object-fit:contain;border-radius:8px;">` : ''}
             <div>
-              <div style="font-weight:900;font-size:1.1rem;">${hotel.companyName || 'شركة الوتين للصيانة'}</div>
+              <div style="font-weight:900;font-size:1.1rem;">${escapeHtml(hotel.companyName || 'شركة الوتين للصيانة')}</div>
               <div style="font-size:0.82rem;color:#475569;">${t('rptEngDept')}</div>
             </div>
           </div>
@@ -4339,7 +4539,7 @@
           </tr>
           <tr>
             <th>${t('rptDept')}</th>
-            <td>${escapeHtml(asset.dept || '-')}</td>
+            <td>${escapeHtml(asset.dept || asset.category || inferAssetCategory(asset) || '-')}</td>
             <th>${t('rptStatus')}</th>
             <td style="font-weight:900;">${getStatusText(asset.status)}</td>
           </tr>
@@ -4421,7 +4621,7 @@
       <div class="a4-paper" dir="${isLtr ? 'ltr' : 'rtl'}" style="text-align:${isLtr ? 'left' : 'right'};">
         <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;">
           <div>
-            <div style="font-weight:900;font-size:1.1rem;">${hotel.companyName || 'شركة الوتين للصيانة'}</div>
+            <div style="font-weight:900;font-size:1.1rem;">${escapeHtml(hotel.companyName || 'شركة الوتين للصيانة')}</div>
             <div style="font-size:0.82rem;color:#475569;">${t('rptSumSub')}</div>
           </div>
           <div style="text-align:${isLtr ? 'right' : 'left'};">
@@ -4476,9 +4676,9 @@
                   <td>${idx + 1}</td>
                   <td style="font-weight:800;">${escapeHtml(a.code)}</td>
                   <td><strong>${escapeHtml(a.name)}</strong><br><span style="font-size:0.76rem;color:#475569;">${escapeHtml(a.model || '')}</span></td>
-                  <td>${escapeHtml(a.dept || '-')}</td>
+                  <td>${escapeHtml(a.dept || a.category || inferAssetCategory(a) || '-')}</td>
                   <td style="font-weight:800;">${getStatusText(a.status)}</td>
-                  <td style="font-size:0.8rem;">${lastLog}</td>
+                  <td style="font-size:0.8rem;">${escapeHtml(lastLog)}</td>
                 </tr>
               `;
             }).join('') : `<tr><td colspan="6" style="text-align:center;">${t('rptNoHotelAssets')}</td></tr>`}
@@ -4731,6 +4931,7 @@
     currentRole = 'admin';
     savePersistentSession('admin', currentHotelId, currentAssetId);
     document.getElementById('view-welcome').classList.add('hidden');
+    document.getElementById('view-sections')?.classList.add('hidden');
     document.getElementById('view-machine').classList.add('hidden');
     document.getElementById('view-app-login').classList.add('hidden');
     document.getElementById('view-admin').classList.remove('hidden');
@@ -4802,29 +5003,50 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-amber btn-sm" onclick="archiveHotelYearToExcel('${escapeHtml(h.id)}')">📥 أرشفة وتصدير Excel للسنة</button>
+              <button class="btn btn-primary btn-sm" onclick="openHotelSectionsView('${escapeHtml(h.id)}')">🗂️ فتح الأقسام</button>
               <button class="btn btn-outline btn-sm" onclick="adminOpenHotelReport('${escapeHtml(h.id)}')">📊 تقرير الفندق</button>
-              <button class="btn btn-primary btn-sm" onclick="openAddMachineModal('${escapeHtml(h.id)}')">➕ إضافة معدة</button>
+              <button class="btn btn-emerald btn-sm" onclick="openQuickAddCategoryModal('${escapeHtml(h.id)}')">➕ إضافة قسم</button>
               ${state.hotels.length > 1 ? `<button class="btn btn-red btn-sm" onclick="deleteHotel('${escapeHtml(h.id)}')">🗑️ حذف الفندق</button>` : ''}
             </div>
           </div>
 
-          <div class="grid-3">
-            ${assets.length ? assets.map(a => `
-              <div style="background:#0b1220;border:1px solid var(--border-color);border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
-                <div>
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                    <span style="font-weight:800;font-size:0.8rem;color:var(--primary);">${escapeHtml(a.code)}</span>
-                    ${getStatusBadgeHtml(a.status)}
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            ${ensureHotelCategories(h).map(catName => {
+              const catAssets = assets.filter(a => (a.category || inferAssetCategory(a)) === catName);
+              if (search && catAssets.length === 0) return '';
+              return `
+                <div class="section-group-box">
+                  <div class="section-group-header">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <strong style="font-size:0.98rem;color:#38bdf8;">📁 ${escapeHtml(catName)}</strong>
+                      <span class="badge badge-operational" style="font-size:0.72rem;padding:2px 8px;">${catAssets.length} معدة</span>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button class="btn btn-outline btn-sm" onclick="openAddMachineModal('${escapeHtml(h.id)}', '${escapeHtml(catName)}')">➕ معدة لهذا القسم</button>
+                      <button class="btn btn-red btn-sm" onclick="adminDeleteHotelCategory('${escapeHtml(h.id)}', '${escapeHtml(catName)}')">🗑️ حذف القسم</button>
+                    </div>
                   </div>
-                  <div style="font-weight:800;font-size:0.95rem;">${escapeHtml(a.name)}</div>
-                  <div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(a.dept || '-')}</div>
+                  <div class="grid-3">
+                    ${catAssets.length ? catAssets.map(a => `
+                      <div style="background:#111827;border:1px solid var(--border-color);border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+                        <div>
+                          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                            <span style="font-weight:800;font-size:0.8rem;color:var(--primary);">${escapeHtml(a.code)}</span>
+                            ${getStatusBadgeHtml(a.status)}
+                          </div>
+                          <div style="font-weight:800;font-size:0.95rem;">${escapeHtml(a.name)}</div>
+                          <div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(a.dept || '-')}</div>
+                        </div>
+                        <div style="display:flex;gap:6px;margin-top:6px;">
+                          <button class="btn btn-primary btn-sm" style="flex:1;" onclick="adminInspectAsset('${escapeHtml(a.id)}')">فتح وإدارة المعدة</button>
+                          <button class="btn btn-red btn-sm" onclick="deleteAsset('${escapeHtml(a.id)}')">🗑️</button>
+                        </div>
+                      </div>
+                    `).join('') : `<div style="color:var(--text-muted);font-size:0.82rem;">لا توجد معدات مضافة في هذا القسم حالياً.</div>`}
+                  </div>
                 </div>
-                <div style="display:flex;gap:6px;margin-top:6px;">
-                  <button class="btn btn-primary btn-sm" style="flex:1;" onclick="adminInspectAsset('${escapeHtml(a.id)}')">فتح وإدارة المعدة</button>
-                  <button class="btn btn-red btn-sm" onclick="deleteAsset('${escapeHtml(a.id)}')">🗑️</button>
-                </div>
-              </div>
-            `).join('') : `<div style="color:var(--text-muted);font-size:0.85rem;">لا توجد معدات مطابقة.</div>`}
+              `;
+            }).join('')}
           </div>
         </div>
       `;
@@ -4948,12 +5170,13 @@
   }
 
   /* Add / Edit / Clone / Delete Machine */
-  function openAddMachineModal(preselectHotelId = '') {
+  function openAddMachineModal(preselectHotelId = '', preselectCategory = '') {
     document.getElementById('mach-edit-mode').value = 'add';
     document.getElementById('modal-machine-title').textContent = '⚙️ إضافة معدة جديدة';
     const sel = document.getElementById('mach-hotel-select');
     sel.innerHTML = state.hotels.map(h => `<option value="${h.id}">${escapeHtml(h.name)}</option>`).join('');
     if (preselectHotelId) sel.value = preselectHotelId;
+    populateMachineCategorySelect(sel.value, preselectCategory);
 
     document.getElementById('mach-name').value = '';
     document.getElementById('mach-code').value = 'EQ-' + (state.assets.length + 101);
@@ -4974,6 +5197,7 @@
     const sel = document.getElementById('mach-hotel-select');
     sel.innerHTML = state.hotels.map(h => `<option value="${h.id}">${escapeHtml(h.name)}</option>`).join('');
     sel.value = asset.hotelId;
+    populateMachineCategorySelect(asset.hotelId, asset.category || inferAssetCategory(asset));
 
     document.getElementById('mach-name').value = asset.name;
     document.getElementById('mach-code').value = asset.code;
@@ -4992,6 +5216,7 @@
     const name = document.getElementById('mach-name').value.trim();
     const code = document.getElementById('mach-code').value.trim();
     const model = document.getElementById('mach-model').value.trim();
+    const category = document.getElementById('mach-category-select')?.value || 'معدات المطبخ';
     const dept = document.getElementById('mach-dept').value.trim();
     const serial = document.getElementById('mach-serial').value.trim();
     const power = document.getElementById('mach-power').value.trim();
@@ -5002,7 +5227,7 @@
     if (mode === 'edit') {
       const asset = state.assets.find(a => a.id === currentAssetId);
       if (asset) {
-        Object.assign(asset, { hotelId, name, code, model, dept, serial, power, image });
+        Object.assign(asset, { hotelId, category, name, code, model, dept, serial, power, image });
       }
       saveState();
       closeModal('modal-machine');
@@ -5011,7 +5236,7 @@
     } else {
       const newAsset = {
         id: 'AST-' + Date.now(),
-        hotelId, name, code, model, dept, serial, power,
+        hotelId, category, name, code, model, dept, serial, power,
         status: 'operational',
         image,
         parts: [],
@@ -5320,9 +5545,324 @@
     showToast('تم توليد 10 فنادق و100 معدة بنجاح لاختبار الأداء الكامل');
   }
 
+  
+  /* ================= HOTEL INTERNAL CATEGORIES / SECTIONS ================= */
+  const DEFAULT_HOTEL_CATEGORIES = ['معدات المطبخ', 'التكييفات', 'المضخات', 'المغاسل', 'الكهرباء واللوحات'];
+
+  function ensureHotelCategories(hotel) {
+    if (!hotel) return DEFAULT_HOTEL_CATEGORIES.slice();
+    if (!Array.isArray(hotel.categories) || hotel.categories.length === 0) {
+      hotel.categories = DEFAULT_HOTEL_CATEGORIES.slice();
+    }
+    return hotel.categories;
+  }
+
+  function inferAssetCategory(asset) {
+    if (asset && asset.category) return asset.category;
+    const text = `${asset?.name || ''} ${asset?.dept || ''} ${asset?.code || ''}`.toLowerCase();
+    if (/تكييف|مكيف|تشيلر|hvac|ac|split|duct/.test(text)) return 'التكييفات';
+    if (/مضخ|طلمب|pump|booster/.test(text)) return 'المضخات';
+    if (/مغسل|ملابس|مجفف|مكبس|كوي|laundry|wm-|dr-/.test(text)) return 'المغاسل';
+    if (/كهرباء|لوحة|قاطع|موتور|mdp|mccb/.test(text)) return 'الكهرباء واللوحات';
+    return 'معدات المطبخ';
+  }
+
+  function ensureAllCategoriesAndAssetsMapped() {
+    if (!state || !Array.isArray(state.hotels)) return;
+    state.hotels.forEach(h => ensureHotelCategories(h));
+    if (Array.isArray(state.assets)) {
+      state.assets.forEach(a => {
+        if (!a.category) a.category = inferAssetCategory(a);
+        const hotel = state.hotels.find(h => h.id === a.hotelId);
+        if (hotel && !hotel.categories.includes(a.category)) {
+          hotel.categories.push(a.category);
+        }
+      });
+    }
+  }
+
+  let currentMachineCategoryFilter = 'ALL';
+
+  function onMachineCategoryFilterChange(catVal) {
+    currentMachineCategoryFilter = catVal || 'ALL';
+    const hotelAssets = state.assets.filter(a => a.hotelId === currentHotelId);
+    const filtered = currentMachineCategoryFilter === 'ALL'
+      ? hotelAssets
+      : hotelAssets.filter(a => (a.category || inferAssetCategory(a)) === currentMachineCategoryFilter);
+    const switcher = document.getElementById('machine-switcher');
+    if (switcher) {
+      switcher.innerHTML = filtered.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${escapeHtml(a.code)})</option>`).join('');
+      if (filtered.length > 0 && !filtered.some(a => a.id === currentAssetId)) {
+        currentAssetId = filtered[0].id;
+      }
+      if (filtered.length > 0) switcher.value = currentAssetId;
+    }
+    const asset = state.assets.find(a => a.id === currentAssetId);
+    if (asset) renderMachineDetails(asset);
+  }
+
+  function populateMachineCategorySelect(hotelId, selectedCat = '') {
+    const sel = document.getElementById('mach-category-select');
+    if (!sel) return;
+    const hotel = state.hotels.find(h => h.id === hotelId) || state.hotels[0];
+    const cats = ensureHotelCategories(hotel);
+    sel.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    if (selectedCat && cats.includes(selectedCat)) {
+      sel.value = selectedCat;
+    } else if (cats.length > 0) {
+      sel.value = cats[0];
+    }
+  }
+
+  function openQuickAddCategoryModal(hotelId) {
+    openManageCategoriesModal(hotelId);
+    setTimeout(() => {
+      const inp = document.getElementById('cat-mgr-new-name');
+      if (inp) inp.focus();
+    }, 60);
+  }
+
+  function adminDeleteHotelCategory(hotelId, catName) {
+    if (currentRole !== 'admin') return;
+    const hotel = state.hotels.find(h => h.id === hotelId);
+    if (!hotel) return;
+    const cats = ensureHotelCategories(hotel);
+    if (cats.length <= 1) {
+      showToast('يجب الإبقاء على قسم واحد على الأقل داخل الفندق', true);
+      return;
+    }
+    const idx = cats.indexOf(catName);
+    if (idx === -1) return;
+
+    const affectedAssets = state.assets.filter(
+      a => a.hotelId === hotelId && (a.category || inferAssetCategory(a)) === catName
+    );
+
+    if (affectedAssets.length > 0) {
+      const fallbackCat = cats.find((_, i) => i !== idx) || 'معدات المطبخ';
+      const ok = window.confirm(
+        `القسم "${catName}" يحتوي على ${affectedAssets.length} معدة. هل تريد حذف القسم ونقل معداته إلى "${fallbackCat}"؟`
+      );
+      if (!ok) return;
+      affectedAssets.forEach(a => { a.category = fallbackCat; });
+    }
+
+    cats.splice(idx, 1);
+    saveState();
+    renderAdminHotelsAndAssets();
+    if (document.getElementById('modal-manage-categories')?.classList.contains('open')) {
+      renderCategoryManagerList();
+    }
+    showToast(`تم حذف قسم "${catName}" بنجاح`);
+  }
+
+  function openManageCategoriesModal(preselectHotelId = '') {
+    if (currentRole !== 'admin') return;
+    const sel = document.getElementById('cat-mgr-hotel-select');
+    if (!sel) return;
+    sel.innerHTML = state.hotels.map(h => `<option value="${escapeHtml(h.id)}">${escapeHtml(h.name)}</option>`).join('');
+    if (preselectHotelId && state.hotels.some(h => h.id === preselectHotelId)) {
+      sel.value = preselectHotelId;
+    }
+    document.getElementById('cat-mgr-new-name').value = '';
+    renderCategoryManagerList();
+    openModal('modal-manage-categories');
+  }
+
+  function renderCategoryManagerList() {
+    const hId = document.getElementById('cat-mgr-hotel-select')?.value;
+    const hotel = state.hotels.find(h => h.id === hId);
+    const listEl = document.getElementById('cat-mgr-list');
+    if (!hotel || !listEl) return;
+    const cats = ensureHotelCategories(hotel);
+    listEl.innerHTML = cats.map((cat, idx) => {
+      const count = state.assets.filter(a => a.hotelId === hotel.id && (a.category || inferAssetCategory(a)) === cat).length;
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;background:#0b1220;border:1px solid var(--border-color);border-radius:10px;padding:8px 12px;">
+          <div>
+            <strong style="font-size:0.9rem;">📁 ${escapeHtml(cat)}</strong>
+            <span style="font-size:0.76rem;color:var(--text-muted);margin-right:8px;">(${count} معدة)</span>
+          </div>
+          <button type="button" class="btn btn-red btn-sm" onclick="deleteHotelCategory('${escapeHtml(hotel.id)}', ${idx})">حذف</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function addHotelCategory() {
+    if (currentRole !== 'admin') return;
+    const hId = document.getElementById('cat-mgr-hotel-select')?.value;
+    const hotel = state.hotels.find(h => h.id === hId);
+    const inp = document.getElementById('cat-mgr-new-name');
+    const name = (inp?.value || '').trim();
+    if (!hotel || !name) { showToast('يرجى إدخال اسم القسم أولاً', true); return; }
+    const cats = ensureHotelCategories(hotel);
+    if (cats.includes(name)) { showToast('هذا القسم موجود بالفعل في هذا الفندق', true); return; }
+    cats.push(name);
+    inp.value = '';
+    saveState();
+    renderCategoryManagerList();
+    renderAdminHotelsAndAssets();
+    if (!document.getElementById('view-sections').classList.contains('hidden')) backToBigSectionsGrid();
+    showToast(`تمت إضافة قسم "${name}" بنجاح`);
+  }
+
+  function deleteHotelCategory(hotelId, idx) {
+    if (currentRole !== 'admin') return;
+    const hotel = state.hotels.find(h => h.id === hotelId);
+    if (!hotel) return;
+    const cats = ensureHotelCategories(hotel);
+    if (cats.length <= 1) { showToast('يجب الإبقاء على قسم واحد على الأقل داخل الفندق', true); return; }
+    const removed = cats[idx];
+    const hasAssets = state.assets.some(a => a.hotelId === hotelId && (a.category || inferAssetCategory(a)) === removed);
+    if (hasAssets) {
+      showToast('لا يمكن حذف قسم يحتوي على معدات — انقل المعدات أولاً', true);
+      return;
+    }
+    cats.splice(idx, 1);
+    saveState();
+    renderCategoryManagerList();
+    renderAdminHotelsAndAssets();
+    showToast('تم حذف القسم');
+  }
+
+  
+  /* ================= BIG CLICKABLE SECTIONS VIEW (ALL STAFF ROLES) ================= */
+  let activeSelectedSection = '';
+
+  function getCategoryIconEmoji(catName) {
+    const c = String(catName || '').toLowerCase();
+    if (/مطبخ|طباخ|فرن|kitchen|أرز/.test(c)) return '🍳';
+    if (/تكييف|مكيف|تشيلر|تبريد|hvac|ac/.test(c)) return '❄️';
+    if (/مضخ|طلمب|مياه|pump|water/.test(c)) return '💧';
+    if (/مغسل|غسيل|مجفف|كوي|laundry/.test(c)) return '🧺';
+    if (/كهرباء|لوح|طاقة|مولد|electric/.test(c)) return '⚡';
+    if (/مخبز|عجين|حلواني|bakery/.test(c)) return '🥐';
+    if (/حريق|سلامة|أمن|fire|safety/.test(c)) return '🧯';
+    return '🗂️';
+  }
+
+  function openHotelSectionsView(hotelId = '') {
+    if (currentRole === 'visitor') {
+      openMachineWorkspace();
+      return;
+    }
+    if (hotelId && state.hotels.some(h => h.id === hotelId)) {
+      currentHotelId = hotelId;
+    }
+    const hotel = state.hotels.find(h => h.id === currentHotelId) || state.hotels[0];
+    if (!hotel) return;
+    currentHotelId = hotel.id;
+
+    document.getElementById('view-app-login').classList.add('hidden');
+    document.getElementById('view-welcome').classList.add('hidden');
+    document.getElementById('view-machine').classList.add('hidden');
+    document.getElementById('view-admin').classList.add('hidden');
+    document.getElementById('view-sections').classList.remove('hidden');
+
+    updateTopbar();
+
+    const isAdmin = currentRole === 'admin';
+    document.getElementById('btn-sections-back-admin').classList.toggle('hidden', !isAdmin);
+    document.getElementById('btn-sections-manage-cats').classList.toggle('hidden', !isAdmin);
+    document.getElementById('btn-add-machine-in-section').classList.toggle('hidden', !isAdmin);
+
+    document.getElementById('sections-view-title').textContent = `🗂️ أقسام المعدات — ${hotel.name}`;
+    document.getElementById('sections-view-subtitle').textContent = 'اضغط على أيقونة القسم لعرض المعدات التابعة له مباشرة';
+
+    activeSelectedSection = '';
+    backToBigSectionsGrid();
+  }
+
+  function backToBigSectionsGrid() {
+    activeSelectedSection = '';
+    const cardsBox = document.getElementById('sections-cards-container');
+    const assetsWrap = document.getElementById('sections-assets-wrapper');
+    if (cardsBox) cardsBox.classList.remove('hidden');
+    if (assetsWrap) assetsWrap.classList.add('hidden');
+
+    const hotel = state.hotels.find(h => h.id === currentHotelId) || state.hotels[0];
+    const cats = ensureHotelCategories(hotel);
+    const hotelAssets = state.assets.filter(a => a.hotelId === hotel.id);
+
+    cardsBox.innerHTML = cats.map(catName => {
+      const catAssets = hotelAssets.filter(a => (a.category || inferAssetCategory(a)) === catName);
+      const issuesCount = catAssets.filter(a => a.status !== 'operational').length;
+      const emoji = getCategoryIconEmoji(catName);
+      return `
+        <div class="big-cat-card" onclick="openSectionAssets('${escapeHtml(catName)}')">
+          <div class="big-cat-icon">${emoji}</div>
+          <div class="big-cat-title">${escapeHtml(catName)}</div>
+          <div class="big-cat-count">${catAssets.length} معدة</div>
+          ${issuesCount > 0 ? `<div class="big-cat-issues">⚠️ ${issuesCount} تحت الصيانة / متوقفة</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openSectionAssets(catName) {
+    activeSelectedSection = catName;
+    currentMachineCategoryFilter = catName;
+    const cardsBox = document.getElementById('sections-cards-container');
+    const assetsWrap = document.getElementById('sections-assets-wrapper');
+    const grid = document.getElementById('sections-assets-grid');
+    if (cardsBox) cardsBox.classList.add('hidden');
+    if (assetsWrap) assetsWrap.classList.remove('hidden');
+
+    const emoji = getCategoryIconEmoji(catName);
+    document.getElementById('selected-section-heading').textContent = `${emoji} ${catName}`;
+
+    const catAssets = state.assets.filter(a =>
+      a.hotelId === currentHotelId && (a.category || inferAssetCategory(a)) === catName
+    );
+    const isAdmin = currentRole === 'admin';
+
+    if (catAssets.length === 0) {
+      grid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:28px;">لا توجد معدات مضافة في قسم "${escapeHtml(catName)}" حالياً.</div>`;
+      return;
+    }
+
+    grid.innerHTML = catAssets.map(a => {
+      const safeImg = sanitizeImageUrl(a.image);
+      return `
+        <div class="card" style="padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;background:#0f172a;">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="font-weight:800;font-size:0.8rem;color:var(--primary);">${escapeHtml(a.code)}</span>
+              ${getStatusBadgeHtml(a.status)}
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div style="width:52px;height:52px;border-radius:12px;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:1.5rem;overflow:hidden;flex-shrink:0;">
+                ${safeImg ? `<img src="${escapeHtml(safeImg)}" alt="" style="width:100%;height:100%;object-fit:cover;">` : emoji}
+              </div>
+              <div>
+                <div style="font-weight:900;font-size:0.98rem;">${escapeHtml(a.name)}</div>
+                <div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(a.dept || '-')}</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-primary btn-sm" style="flex:1;" onclick="openAssetFromSection('${escapeHtml(a.id)}')">فتح المعدة</button>
+            ${isAdmin ? `<button class="btn btn-red btn-sm" onclick="deleteAsset('${escapeHtml(a.id)}')">🗑️</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openAssetFromSection(assetId) {
+    const asset = state.assets.find(a => a.id === assetId);
+    if (!asset) return;
+    currentAssetId = asset.id;
+    currentHotelId = asset.hotelId;
+    currentMachineCategoryFilter = asset.category || inferAssetCategory(asset);
+    openMachineWorkspace();
+  }
+
   /* ================= URL PARAMETER ROUTING & BOOT ================= */
   async function handleInitialRouting() {
     state = await normalizeSecretsInState(state);
+    ensureAllCategoriesAndAssetsMapped();
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
 
     setupPwaManifestAndServiceWorker();
