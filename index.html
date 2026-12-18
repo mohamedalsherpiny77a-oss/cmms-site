@@ -676,8 +676,8 @@
         <!-- Locked Scanned QR Machine Card (Shown ONLY when a single machine QR is scanned) -->
         <div id="qr-scanned-machine-card" class="hidden" style="background:#0b1220;border:1px solid rgba(245,158,11,0.45);border-radius:14px;padding:14px;margin-bottom:14px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-            <span style="font-size:0.78rem;font-weight:800;color:#fbbf24;">📌 المعدة المحددة عبر مسح الباركود (QR) فقط</span>
-            <button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:0.74rem;" onclick="clearScannedQrMachine()">إلغاء تحديد المعدة</button>
+            <span id="qr-card-badge-txt" style="font-size:0.78rem;font-weight:800;color:#fbbf24;">📌 المعدة المحددة عبر مسح الباركود (QR) فقط</span>
+            <button type="button" id="qr-card-clear-btn" class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:0.74rem;" onclick="clearScannedQrMachine()">إلغاء تحديد المعدة</button>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
             <div style="display:flex;align-items:center;gap:10px;">
@@ -694,7 +694,7 @@
             </div>
             <span id="qr-card-asset-status" class="badge badge-operational">● تعمل</span>
           </div>
-          <button type="button" class="btn btn-amber btn-block btn-sm" style="padding:10px;" onclick="openScannedQrMaintModal()">
+          <button type="button" id="qr-card-maint-btn" class="btn btn-amber btn-block btn-sm" style="padding:10px;" onclick="openScannedQrMaintModal()">
             🚨 إرسال طلب صيانة لهذه المعدة فقط
           </button>
         </div>
@@ -854,7 +854,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button id="btn-sections-back-admin" class="btn btn-primary btn-sm hidden" onclick="showAdminDashboard()">⬅ العودة للوحة إدارة الشركة</button>
           <button id="btn-sections-manage-cats" class="btn btn-amber btn-sm hidden" onclick="openManageCategoriesModal(currentHotelId)">🗂️ إدارة الأقسام</button>
-          <button class="btn btn-outline btn-sm" onclick="openHotelSectionsView(currentHotelId)">🔄 تحديث</button>
+          <button id="btn-sections-refresh" class="btn btn-outline btn-sm" onclick="openHotelSectionsView(currentHotelId)">🔄 تحديث</button>
         </div>
       </div>
 
@@ -865,7 +865,7 @@
       <div id="sections-assets-wrapper" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;background:#0b1220;padding:12px 16px;border-radius:14px;border:1px solid var(--border-color);">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <button class="btn btn-outline btn-sm" onclick="backToBigSectionsGrid()">⬅ العودة لكل الأقسام</button>
+            <button id="btn-sections-back-all" class="btn btn-outline btn-sm" onclick="backToBigSectionsGrid()">⬅ العودة لكل الأقسام</button>
             <strong id="selected-section-heading" style="font-size:1.1rem;color:#38bdf8;">📁 القسم</strong>
           </div>
           <button id="btn-add-machine-in-section" class="btn btn-emerald btn-sm hidden" onclick="openAddMachineModal(currentHotelId, activeSelectedSection)">➕ إضافة معدة لهذا القسم</button>
@@ -1560,10 +1560,10 @@
   <div id="modal-camera-qr" class="modal-backdrop">
     <div class="modal-box" style="max-width:460px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <h3 style="font-size:1.05rem;font-weight:900;">📷 مسح باركود المعدة (QR) بالكاميرا</h3>
+        <h3 id="qr-cam-modal-title" style="font-size:1.05rem;font-weight:900;">📷 مسح باركود المعدة (QR) بالكاميرا</h3>
         <button class="btn btn-outline btn-sm" onclick="closeCameraQrModal()">✕</button>
       </div>
-      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px;">
+      <p id="qr-cam-modal-intro" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:10px;">
         وجّه الكاميرا نحو ملصق الباركود المثبّت على المعدة لعرض بياناتها وإرسال طلب صيانة لها فقط.
       </p>
 
@@ -1580,14 +1580,14 @@
           📸 التقاط صورة للباركود
           <input type="file" id="qr-camera-file-input" accept="image/*" capture="environment" style="display:none;" onchange="handleQrImageFileScan(this)">
         </label>
-        <button type="button" class="btn btn-outline btn-sm" onclick="restartCameraQrStream()">🔄 إعادة تشغيل الكاميرا</button>
+        <button type="button" id="qr-cam-restart-btn" class="btn btn-outline btn-sm" onclick="restartCameraQrStream()">🔄 إعادة تشغيل الكاميرا</button>
       </div>
 
       <div style="border-top:1px dashed var(--border-color);padding-top:10px;">
-        <label style="font-size:0.78rem;">أو أدخل رابط / كود الباركود يدوياً:</label>
+        <label id="qr-cam-manual-label" style="font-size:0.78rem;">أو أدخل رابط / كود الباركود يدوياً:</label>
         <div style="display:flex;gap:8px;">
           <input type="text" id="qr-manual-code-input" placeholder="مثال: AST-1001 أو رابط QR" onkeydown="if(event.key==='Enter') applyManualQrInput()">
-          <button type="button" class="btn btn-emerald btn-sm" onclick="applyManualQrInput()">تأكيد</button>
+          <button type="button" id="qr-cam-manual-confirm" class="btn btn-emerald btn-sm" onclick="applyManualQrInput()">تأكيد</button>
         </div>
       </div>
     </div>
@@ -1597,7 +1597,7 @@
   <div id="modal-qr-maint-req" class="modal-backdrop">
     <div class="modal-box" style="max-width:460px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <h3 style="font-size:1.05rem;font-weight:900;color:#fbbf24;">🚨 إرسال طلب صيانة للمعدة الممسوحة</h3>
+        <h3 id="qr-maint-modal-title" style="font-size:1.05rem;font-weight:900;color:#fbbf24;">🚨 إرسال طلب صيانة للمعدة الممسوحة</h3>
         <button class="btn btn-outline btn-sm" onclick="closeModal('modal-qr-maint-req')">✕</button>
       </div>
       <div id="qr-req-asset-banner" style="background:#0b1220;border:1px solid var(--border-color);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:0.86rem;font-weight:800;color:#38bdf8;"></div>
@@ -1609,7 +1609,7 @@
         <label>وصف العطل أو الملاحظة:</label>
         <textarea id="qr-maint-desc" rows="3" placeholder="اكتب تفاصيل العطل بوضوح..."></textarea>
       </div>
-      <button type="button" class="btn btn-amber btn-block" onclick="submitScannedQrMaintenanceRequest()">إرسال طلب الصيانة</button>
+      <button type="button" id="qr-maint-submit-btn" class="btn btn-amber btn-block" onclick="submitScannedQrMaintenanceRequest()">إرسال طلب الصيانة</button>
     </div>
   </div>
 
@@ -1993,6 +1993,36 @@
       rptNameModelCol: 'اسم المعدة والموديل',
       rptLastLogCol: 'آخر صيانة مسجلة',
       rptNoLastLog: 'لا يوجد سجل بعد',
+      qrCardBadge: '📌 المعدة المحددة عبر مسح الباركود (QR) فقط',
+      qrCardClearBtn: 'إلغاء تحديد المعدة',
+      qrCardMaintBtn: '🚨 إرسال طلب صيانة لهذه المعدة فقط',
+      qrCamTitle: '📷 مسح باركود المعدة (QR) بالكاميرا',
+      qrCamIntro: 'وجّه الكاميرا نحو ملصق الباركود المثبّت على المعدة لعرض بياناتها وإرسال طلب صيانة لها فقط.',
+      qrCamStatusLoading: 'جاري تشغيل الكاميرا...',
+      qrCamCaptureBtn: '📸 التقاط صورة للباركود',
+      qrCamRestartBtn: '🔄 إعادة تشغيل الكاميرا',
+      qrCamManualLabel: 'أو أدخل رابط / كود الباركود يدوياً:',
+      qrCamManualPh: 'مثال: AST-1001 أو رابط QR',
+      qrCamManualConfirm: 'تأكيد',
+      qrMaintTitle: '🚨 إرسال طلب صيانة للمعدة الممسوحة',
+      qrMaintSenderLabel: 'اسم المُبلّغ / القسم:',
+      qrMaintDescLabel: 'وصف العطل أو الملاحظة:',
+      qrMaintSubmitBtn: 'إرسال طلب الصيانة',
+      sectionsTitlePrefix: '🗂️ أقسام المعدات — ',
+      sectionsSubtitle: 'اضغط على أيقونة القسم لعرض المعدات التابعة له مباشرة',
+      sectionsBackAdminBtn: '⬅ العودة للوحة إدارة الشركة',
+      sectionsManageCatsBtn: '🗂️ إدارة الأقسام',
+      sectionsRefreshBtn: '🔄 تحديث',
+      sectionsBackAllBtn: '⬅ العودة لكل الأقسام',
+      sectionsAddMachineBtn: '➕ إضافة معدة لهذا القسم',
+      sectionsBackBtn: '🗂️ العودة للأقسام',
+      sectionsCountUnit: 'معدة',
+      sectionsIssuesPrefix: '⚠️ ',
+      sectionsIssuesSuffix: ' تحت الصيانة / متوقفة',
+      sectionsOpenMachineBtn: 'فتح المعدة',
+      sectionsEmptyPrefix: 'لا توجد معدات مضافة في قسم "',
+      sectionsEmptySuffix: '" حالياً.',
+      allCategoriesLabel: 'كل الأقسام',
       rptNoHotelAssets: 'لا توجد معدات مسجلة في هذا الفندق'
     },
     en: {
@@ -2166,6 +2196,36 @@
       rptNameModelCol: 'Asset Name & Model',
       rptLastLogCol: 'Last Maintenance Log',
       rptNoLastLog: 'No log yet',
+      qrCardBadge: '📌 Selected Machine via QR Scan Only',
+      qrCardClearBtn: 'Clear Selected Machine',
+      qrCardMaintBtn: '🚨 Send Maintenance Request for This Machine Only',
+      qrCamTitle: '📷 Scan Machine QR Barcode with Camera',
+      qrCamIntro: 'Point your camera at the QR sticker on the machine to view its details and submit a maintenance request.',
+      qrCamStatusLoading: 'Starting camera...',
+      qrCamCaptureBtn: '📸 Capture Barcode Photo',
+      qrCamRestartBtn: '🔄 Restart Camera',
+      qrCamManualLabel: 'Or enter barcode link / code manually:',
+      qrCamManualPh: 'e.g. AST-1001 or QR URL',
+      qrCamManualConfirm: 'Confirm',
+      qrMaintTitle: '🚨 Send Maintenance Request for Scanned Machine',
+      qrMaintSenderLabel: 'Reported By / Department:',
+      qrMaintDescLabel: 'Fault Description or Note:',
+      qrMaintSubmitBtn: 'Submit Maintenance Request',
+      sectionsTitlePrefix: '🗂️ Equipment Sections — ',
+      sectionsSubtitle: 'Tap any section icon to view its equipment directly',
+      sectionsBackAdminBtn: '⬅ Back to Company Admin',
+      sectionsManageCatsBtn: '🗂️ Manage Sections',
+      sectionsRefreshBtn: '🔄 Refresh',
+      sectionsBackAllBtn: '⬅ Back to All Sections',
+      sectionsAddMachineBtn: '➕ Add Machine to Section',
+      sectionsBackBtn: '🗂️ Back to Sections',
+      sectionsCountUnit: 'assets',
+      sectionsIssuesPrefix: '⚠️ ',
+      sectionsIssuesSuffix: ' under maintenance / stopped',
+      sectionsOpenMachineBtn: 'Open Machine',
+      sectionsEmptyPrefix: 'No equipment added in section "',
+      sectionsEmptySuffix: '" yet.',
+      allCategoriesLabel: 'All Sections',
       rptNoHotelAssets: 'No assets registered in this hotel'
     },
     ur: {
@@ -2339,6 +2399,36 @@
       rptNameModelCol: 'آلہ کا نام اور ماڈل',
       rptLastLogCol: 'آخری مینٹیننس',
       rptNoLastLog: 'ابھی کوئی ریکارڈ نہیں',
+      qrCardBadge: '📌 صرف QR اسکین سے منتخب کردہ آلہ',
+      qrCardClearBtn: 'منتخب آلہ ختم کریں',
+      qrCardMaintBtn: '🚨 صرف اس آلہ کی مینٹیننس درخواست بھیجیں',
+      qrCamTitle: '📷 کیمرے سے آلہ کا QR بارکوڈ اسکین کریں',
+      qrCamIntro: 'آلہ کی تفصیلات دیکھنے اور مینٹیننس درخواست بھیجنے کے لیے کیمرا بارکوڈ اسٹیکر کی طرف کریں۔',
+      qrCamStatusLoading: 'کیمرا شروع ہو رہا ہے...',
+      qrCamCaptureBtn: '📸 بارکوڈ کی تصویر لیں',
+      qrCamRestartBtn: '🔄 کیمرا دوبارہ شروع کریں',
+      qrCamManualLabel: 'یا بارکوڈ لنک / کوڈ دستی طور پر درج کریں:',
+      qrCamManualPh: 'مثال: AST-1001 یا QR لنک',
+      qrCamManualConfirm: 'تصدیق کریں',
+      qrMaintTitle: '🚨 اسکین شدہ آلہ کی مینٹیننس درخواست بھیجیں',
+      qrMaintSenderLabel: 'رپورٹ کرنے والے کا نام / شعبہ:',
+      qrMaintDescLabel: 'خرابی کی تفصیل یا نوٹ:',
+      qrMaintSubmitBtn: 'مینٹیننس درخواست بھیجیں',
+      sectionsTitlePrefix: '🗂️ آلات کے شعبے — ',
+      sectionsSubtitle: 'آلات دیکھنے کے لیے کسی بھی شعبے کے آئیکون پر کلک کریں',
+      sectionsBackAdminBtn: '⬅ کمپنی ایڈمن ڈیش بورڈ پر واپس',
+      sectionsManageCatsBtn: '🗂️ شعبوں کا انتظام',
+      sectionsRefreshBtn: '🔄 ریفریش',
+      sectionsBackAllBtn: '⬅ تمام شعبوں پر واپس',
+      sectionsAddMachineBtn: '➕ اس شعبے میں آلہ شامل کریں',
+      sectionsBackBtn: '🗂️ شعبوں پر واپس',
+      sectionsCountUnit: 'آلات',
+      sectionsIssuesPrefix: '⚠️ ',
+      sectionsIssuesSuffix: ' زیر مرمت / بند',
+      sectionsOpenMachineBtn: 'آلہ کھولیں',
+      sectionsEmptyPrefix: 'اس شعبے "',
+      sectionsEmptySuffix: '" میں فی الحال کوئی آلہ موجود نہیں ہے۔',
+      allCategoriesLabel: 'تمام شعبے',
       rptNoHotelAssets: 'اس ہوٹل میں کوئی آلہ درج نہیں ہے'
     }
   };
@@ -2479,6 +2569,23 @@
     setText('report-modal-sub', t('reportModalSub'));
     setText('btn-actual-print', t('actualPrintBtn'));
     setText('btn-close-report-modal', t('closeBtn'));
+    setText('qr-card-badge-txt', t('qrCardBadge'));
+    setText('qr-card-clear-btn', t('qrCardClearBtn'));
+    setText('qr-card-maint-btn', t('qrCardMaintBtn'));
+    setText('qr-cam-modal-title', t('qrCamTitle'));
+    setText('qr-cam-modal-intro', t('qrCamIntro'));
+    setText('qr-cam-restart-btn', t('qrCamRestartBtn'));
+    setText('qr-cam-manual-label', t('qrCamManualLabel'));
+    setPh('qr-manual-code-input', t('qrCamManualPh'));
+    setText('qr-cam-manual-confirm', t('qrCamManualConfirm'));
+    setText('qr-maint-modal-title', t('qrMaintTitle'));
+    setText('qr-maint-submit-btn', t('qrMaintSubmitBtn'));
+    setText('btn-sections-back-admin', t('sectionsBackAdminBtn'));
+    setText('btn-sections-manage-cats', t('sectionsManageCatsBtn'));
+    setText('btn-sections-refresh', t('sectionsRefreshBtn'));
+    setText('btn-sections-back-all', t('sectionsBackAllBtn'));
+    setText('btn-add-machine-in-section', t('sectionsAddMachineBtn'));
+    setText('btn-back-to-sections', t('sectionsBackBtn'));
     renderFooterTexts();
   }
 
@@ -2872,6 +2979,10 @@
   let firestoreUnsubscribe = null;
   let isApplyingRemoteState = false;
   let lastSyncedSignature = '';
+  let firestorePushTimer = null;
+  let firestorePersistenceEnabled = false;
+  const FIRESTORE_PUSH_DEBOUNCE_MS = 250;
+  const FIRESTORE_SAFE_DOC_BYTES = 900 * 1024; // Warn before hitting Firestore 1MB limit
 
   function loadState() {
     try {
@@ -2960,33 +3071,6 @@
     }
   }
 
-  const FIRESTORE_SETTINGS_DOC = ['settings', 'global'];
-  const MIGRATION_FLAG_KEY = 'MULTI_HOTEL_CMMS_V8_MIGRATED';
-  let hotelUnsubscribes = [];
-  let settingsUnsubscribe = null;
-  let dirtyHotelIds = new Set();
-  let syncFlushTimer = null;
-
-  function detachFirestoreListeners() {
-    if (firestoreUnsubscribe) { firestoreUnsubscribe(); firestoreUnsubscribe = null; }
-    if (settingsUnsubscribe) { settingsUnsubscribe(); settingsUnsubscribe = null; }
-    hotelUnsubscribes.forEach(u => { try { u(); } catch (e) {} });
-    hotelUnsubscribes = [];
-  }
-
-  function buildCleanHotelDoc(h) {
-    const copy = JSON.parse(JSON.stringify(h || {}));
-    delete copy.techPinPlain;
-    delete copy.respPinPlain;
-    delete copy.mgmtPinPlain;
-    return copy;
-  }
-
-  function buildCleanAssetDoc(a) {
-    const copy = JSON.parse(JSON.stringify(a || {}));
-    return copy;
-  }
-
   function connectFirestoreSync(rawConfig) {
     const app = getUnifiedFirebaseApp(rawConfig);
     const statusEl = document.getElementById('cloud-status-text');
@@ -2998,214 +3082,168 @@
     try {
       const auth = app.auth ? app.auth() : null;
       firestoreDb = app.firestore();
+      if (!firestorePersistenceEnabled && typeof firestoreDb.enablePersistence === 'function') {
+        firestorePersistenceEnabled = true;
+        firestoreDb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+      }
 
-      const attachSegmentedListeners = () => {
-        detachFirestoreListeners();
+      const attachListener = () => {
+        if (firestoreUnsubscribe) {
+          firestoreUnsubscribe();
+          firestoreUnsubscribe = null;
+        }
 
-        // 1. Global settings listener (small doc)
-        const settingsRef = firestoreDb.collection(FIRESTORE_SETTINGS_DOC[0]).doc(FIRESTORE_SETTINGS_DOC[1]);
-        settingsUnsubscribe = settingsRef.onSnapshot(async (snap) => {
-          if (!snap.exists) return;
-          const d = snap.data() || {};
-          isApplyingRemoteState = true;
-          if (d.footerCompanyAfter) state.footerCompanyAfter = d.footerCompanyAfter;
-          if (d.baseUrl) state.baseUrl = d.baseUrl;
-          if (d.adminAuth) {
-            const localSess = loadPersistentSession();
-            const remoteEpoch = Number(d.adminAuth.authEpoch || 1);
-            const sessEpoch = Number((localSess && localSess.authEpoch) || 1);
-            state.adminAuth = await normalizeSecretsInState({ adminAuth: d.adminAuth }).then(x => x.adminAuth);
-            if (localSess && localSess.role === 'admin' && remoteEpoch > sessEpoch) {
-              isApplyingRemoteState = false;
-              clearPersistentSession();
-              currentRole = 'welcome';
-              initStandaloneAppLoginView();
-              showToast('تم تغيير كلمة مرور الإدارة — تم تسجيل الخروج تلقائياً لحماية الحساب', true);
-              return;
-            }
-          }
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-          renderFooterTexts();
-          refreshActiveViewAfterSync();
-          isApplyingRemoteState = false;
-        }, () => {});
-
-        // 2. Hotels & their scoped assets listeners (fast, avoids single-doc 1MB bottleneck)
-        const hotelsCol = firestoreDb.collection('hotels');
-        const unsubHotels = hotelsCol.onSnapshot(async (hSnap) => {
-          if (hSnap.empty) {
-            // One-time migration fallback from legacy cmms_sync/main_state
-            const legacyRef = firestoreDb.collection(FIRESTORE_DOC_PATH[0]).doc(FIRESTORE_DOC_PATH[1]);
-            const legacySnap = await legacyRef.get().catch(() => null);
-            if (legacySnap && legacySnap.exists) {
-              const legacy = legacySnap.data() || {};
-              if (Array.isArray(legacy.hotels) && legacy.hotels.length) {
-                await migrateLegacyStateToSegmented(legacy);
+        const docRef = firestoreDb.collection(FIRESTORE_DOC_PATH[0]).doc(FIRESTORE_DOC_PATH[1]);
+        firestoreUnsubscribe = docRef.onSnapshot(async (snap) => {
+          if (snap.exists) {
+            const remoteData = snap.data();
+            if (remoteData && Array.isArray(remoteData.hotels) && Array.isArray(remoteData.assets)) {
+              const remoteTs = remoteData.updatedAt ? Date.parse(remoteData.updatedAt) : 0;
+              const localTs = state.updatedAt ? Date.parse(state.updatedAt) : 0;
+              if (localTs && remoteTs && remoteTs < localTs) {
                 return;
               }
+              const payload = await normalizeSecretsInState({
+                adminAuth: remoteData.adminAuth || state.adminAuth,
+                footerCompanyAfter: remoteData.footerCompanyAfter || state.footerCompanyAfter,
+                baseUrl: remoteData.baseUrl || state.baseUrl,
+                firebaseConfig: state.firebaseConfig,
+                updatedAt: remoteData.updatedAt || new Date().toISOString(),
+                hotels: remoteData.hotels,
+                assets: remoteData.assets
+              });
+              const sig = JSON.stringify({
+                hotels: payload.hotels,
+                assets: payload.assets,
+                baseUrl: payload.baseUrl,
+                footerCompanyAfter: payload.footerCompanyAfter
+              });
+              if (sig !== lastSyncedSignature) {
+                isApplyingRemoteState = true;
+                lastSyncedSignature = sig;
+                const localSess = loadPersistentSession();
+                const remoteEpoch = Number((payload.adminAuth && payload.adminAuth.authEpoch) || 1);
+                const sessEpoch = Number((localSess && localSess.authEpoch) || 1);
+                state = payload;
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+                if (localSess && localSess.role === 'admin' && remoteEpoch > sessEpoch) {
+                  isApplyingRemoteState = false;
+                  clearPersistentSession();
+                  currentRole = 'welcome';
+                  initStandaloneAppLoginView();
+                  showToast('تم تغيير كلمة مرور الإدارة — تم تسجيل الخروج تلقائياً لحماية الحساب', true);
+                  return;
+                }
+                updateNotificationBell();
+                checkAndAlertNewRequestsForStaff();
+                refreshActiveViewAfterSync();
+                isApplyingRemoteState = false;
+              }
             }
-            if (!isApplyingRemoteState && state.hotels && state.hotels.length) {
-              pushStateToFirestore(currentRole === 'admin' ? null : [currentHotelId]);
-            }
-            return;
+          } else if (!isApplyingRemoteState) {
+            pushStateToFirestore();
           }
-
-          const remoteHotels = [];
-          const activeIds = new Set();
-          for (const doc of hSnap.docs) {
-            const hData = doc.data() || {};
-            const hId = hData.id || doc.id;
-            activeIds.add(hId);
-            remoteHotels.push({ ...hData, id: hId });
-          }
-
-          const normalized = await normalizeSecretsInState({
-            adminAuth: state.adminAuth,
-            hotels: remoteHotels,
-            assets: state.assets
-          });
-
-          isApplyingRemoteState = true;
-          state.hotels = normalized.hotels;
-          ensureAllCategoriesAndAssetsMapped();
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-          refreshActiveViewAfterSync();
-          isApplyingRemoteState = false;
-
-          // Attach per-hotel assets subcollection listeners
-          hotelUnsubscribes.forEach(u => { try { u(); } catch (e) {} });
-          hotelUnsubscribes = [];
-
-          activeIds.forEach((hId) => {
-            const unsubAssets = hotelsCol.doc(hId).collection('assets').onSnapshot((aSnap) => {
-              const hotelAssets = aSnap.docs.map(d => ({ ...d.data(), id: d.data().id || d.id, hotelId: hId }));
-              const otherAssets = state.assets.filter(a => a.hotelId !== hId);
-              const merged = [...otherAssets, ...hotelAssets];
-              const sig = JSON.stringify(merged.map(a => [a.id, a.status, (a.requests||[]).length, (a.logs||[]).length]));
-              if (sig === lastSyncedSignature) return;
-              lastSyncedSignature = sig;
-              isApplyingRemoteState = true;
-              state.assets = merged;
-              ensureAllCategoriesAndAssetsMapped();
-              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-              updateNotificationBell();
-              checkAndAlertNewRequestsForStaff();
-              refreshActiveViewAfterSync();
-              isApplyingRemoteState = false;
-            }, () => {});
-            hotelUnsubscribes.push(unsubAssets);
-          });
-
-          if (statusEl) statusEl.textContent = 'المزامنة السحابية المقسّمة نشطة (Hotels + Assets) ✅';
+          if (statusEl) statusEl.textContent = 'المزامنة السحابية الحية نشطة (Firebase Firestore) ✅';
         }, (err) => {
           if (statusEl) statusEl.textContent = 'تنبيه السحابة: تحقق من قواعد Firestore (' + err.code + ')';
         });
-        hotelUnsubscribes.push(unsubHotels);
-      };
-
-      const start = () => {
-        attachSegmentedListeners();
       };
 
       if (auth) {
         if (auth.currentUser) {
-          start();
+          attachListener();
         } else {
-          auth.signInAnonymously().then(start).catch((authErr) => {
+          auth.signInAnonymously().then(() => {
+            attachListener();
+          }).catch((authErr) => {
             if (statusEl) statusEl.textContent = 'فعّل Anonymous Auth في Firebase (' + authErr.code + ')';
           });
         }
       } else {
-        start();
+        attachListener();
       }
     } catch (err) {
       if (statusEl) statusEl.textContent = 'خطأ في تهيئة Firebase: ' + err.message;
     }
   }
 
-  async function migrateLegacyStateToSegmented(legacy) {
-    if (!firestoreDb) return;
+  function mirrorScalableSubcollections(cleanPayload) {
+    // Ready for 46-line Firestore rules (settings + hotels subcollections) without breaking main_state
+    if (!firestoreDb || !cleanPayload) return;
     try {
+      const settingsRef = firestoreDb.collection('cmms_sync').doc('settings');
+      settingsRef.set({
+        adminAuth: cleanPayload.adminAuth || {},
+        footerCompanyAfter: cleanPayload.footerCompanyAfter || '',
+        baseUrl: cleanPayload.baseUrl || '',
+        updatedAt: cleanPayload.updatedAt
+      }, { merge: true }).catch(() => {});
+
       const batch = firestoreDb.batch();
-      const nowIso = new Date().toISOString();
-      const settingsRef = firestoreDb.collection(FIRESTORE_SETTINGS_DOC[0]).doc(FIRESTORE_SETTINGS_DOC[1]);
-      batch.set(settingsRef, {
-        footerCompanyAfter: legacy.footerCompanyAfter || state.footerCompanyAfter || 'الوتين للصيانة',
-        baseUrl: legacy.baseUrl || state.baseUrl || '',
-        adminAuth: legacy.adminAuth || state.adminAuth,
-        updatedAt: nowIso
-      }, { merge: true });
-
-      (legacy.hotels || []).forEach(h => {
-        const hRef = firestoreDb.collection('hotels').doc(h.id);
-        batch.set(hRef, buildCleanHotelDoc(h), { merge: true });
-      });
-      await batch.commit();
-
-      const assets = legacy.assets || [];
-      for (let i = 0; i < assets.length; i += 350) {
-        const aBatch = firestoreDb.batch();
-        assets.slice(i, i + 350).forEach(a => {
-          if (!a.hotelId) return;
-          const aRef = firestoreDb.collection('hotels').doc(a.hotelId).collection('assets').doc(a.id);
-          aBatch.set(aRef, buildCleanAssetDoc(a), { merge: true });
+      let ops = 0;
+      const hotelCount = Array.isArray(cleanPayload.hotels) ? cleanPayload.hotels.length : 0;
+      if (hotelCount > 0 && hotelCount <= 100) {
+        cleanPayload.hotels.forEach(h => {
+          if (!h || !h.id) return;
+          const hRef = firestoreDb.collection('hotels').doc(String(h.id));
+          batch.set(hRef, { ...h, updatedAt: cleanPayload.updatedAt }, { merge: true });
+          ops++;
         });
-        await aBatch.commit();
+        if (ops > 0) batch.commit().catch(() => {});
       }
-      localStorage.setItem(MIGRATION_FLAG_KEY, '1');
-      showToast('تم ترحيل البيانات للهيكل السحابي المقسّم بنجاح ✅');
     } catch (e) {}
   }
 
-  function pushStateToFirestore(targetHotelIds = null) {
+  function pushStateToFirestore(immediate = false) {
     if (!firestoreDb || isApplyingRemoteState) return;
-    if (Array.isArray(targetHotelIds)) {
-      targetHotelIds.forEach(id => { if (id) dirtyHotelIds.add(id); });
-    } else {
-      state.hotels.forEach(h => dirtyHotelIds.add(h.id));
-    }
-    clearTimeout(syncFlushTimer);
-    syncFlushTimer = setTimeout(async () => {
+    clearTimeout(firestorePushTimer);
+    const executePush = () => {
       if (!firestoreDb || isApplyingRemoteState) return;
       try {
         const nowIso = new Date().toISOString();
         state.updatedAt = nowIso;
-
-        const cleanAdmin = { ...(state.adminAuth || {}) };
-        delete cleanAdmin.password;
-
-        const settingsRef = firestoreDb.collection(FIRESTORE_SETTINGS_DOC[0]).doc(FIRESTORE_SETTINGS_DOC[1]);
-        await settingsRef.set({
+        const cleanPayload = JSON.parse(JSON.stringify({
+          adminAuth: state.adminAuth,
           footerCompanyAfter: state.footerCompanyAfter,
           baseUrl: state.baseUrl,
-          adminAuth: cleanAdmin,
+          hotels: state.hotels,
+          assets: state.assets,
           updatedAt: nowIso
-        }, { merge: true });
-
-        const idsToFlush = dirtyHotelIds.size ? Array.from(dirtyHotelIds) : state.hotels.map(h => h.id);
-        dirtyHotelIds.clear();
-
-        for (const hId of idsToFlush) {
-          const hotel = state.hotels.find(h => h.id === hId);
-          if (!hotel) continue;
-          const hRef = firestoreDb.collection('hotels').doc(hotel.id);
-          await hRef.set({ ...buildCleanHotelDoc(hotel), updatedAt: nowIso }, { merge: true });
-
-          const hAssets = state.assets.filter(a => a.hotelId === hotel.id);
-          for (let i = 0; i < hAssets.length; i += 350) {
-            const batch = firestoreDb.batch();
-            hAssets.slice(i, i + 350).forEach(a => {
-              const aRef = hRef.collection('assets').doc(a.id);
-              batch.set({ ...buildCleanAssetDoc(a), updatedAt: nowIso }, { merge: true });
-            });
-            await batch.commit();
-          }
+        }));
+        if (Array.isArray(cleanPayload.hotels)) {
+          cleanPayload.hotels.forEach(h => {
+            delete h.techPinPlain;
+            delete h.respPinPlain;
+            delete h.mgmtPinPlain;
+          });
         }
-        lastSyncedSignature = JSON.stringify(state.assets.map(a => [a.id, a.status, (a.requests||[]).length, (a.logs||[]).length]));
-      } catch (e) {
-        console.warn('Segmented Firestore write error:', e);
-      }
-    }, 250);
+        if (cleanPayload.adminAuth) {
+          delete cleanPayload.adminAuth.password;
+        }
+        const serialized = JSON.stringify(cleanPayload);
+        const approxBytes = typeof Blob !== 'undefined' ? new Blob([serialized]).size : serialized.length;
+        if (approxBytes > FIRESTORE_SAFE_DOC_BYTES) {
+          console.warn('CMMS main_state approaching Firestore 1MB limit:', Math.round(approxBytes / 1024), 'KB');
+          showToast('تنبيه قابلية التوسع: حجم البيانات اقترب من حد 1MB — يُنصح بتفعيل المجموعات الفرعية', true);
+        }
+        lastSyncedSignature = JSON.stringify({
+          hotels: cleanPayload.hotels,
+          assets: cleanPayload.assets,
+          baseUrl: cleanPayload.baseUrl,
+          footerCompanyAfter: cleanPayload.footerCompanyAfter
+        });
+        firestoreDb.collection(FIRESTORE_DOC_PATH[0]).doc(FIRESTORE_DOC_PATH[1]).set(cleanPayload).then(() => {
+          mirrorScalableSubcollections(cleanPayload);
+        }).catch((err) => {
+          console.warn('Firestore write error:', err);
+        });
+      } catch (e) {}
+    };
+    if (immediate) {
+      executePush();
+    } else {
+      firestorePushTimer = setTimeout(executePush, FIRESTORE_PUSH_DEBOUNCE_MS);
+    }
   }
 
   function saveState() {
@@ -4036,7 +4074,7 @@
     const hotelCats = ensureHotelCategories(currentHotelObj);
     const catFilterEl = document.getElementById('machine-category-filter');
     if (catFilterEl) {
-      catFilterEl.innerHTML = `<option value="ALL">كل الأقسام (${hotelCats.length})</option>` +
+      catFilterEl.innerHTML = `<option value="ALL">${t('allCategoriesLabel')} (${hotelCats.length})</option>` +
         hotelCats.map(c => `<option value="${escapeHtml(c)}">📁 ${escapeHtml(c)}</option>`).join('');
       if (currentMachineCategoryFilter !== 'ALL' && !hotelCats.includes(currentMachineCategoryFilter)) {
         currentMachineCategoryFilter = 'ALL';
@@ -5888,8 +5926,8 @@
     document.getElementById('btn-sections-manage-cats').classList.toggle('hidden', !isAdmin);
     document.getElementById('btn-add-machine-in-section').classList.toggle('hidden', !isAdmin);
 
-    document.getElementById('sections-view-title').textContent = `🗂️ أقسام المعدات — ${hotel.name}`;
-    document.getElementById('sections-view-subtitle').textContent = 'اضغط على أيقونة القسم لعرض المعدات التابعة له مباشرة';
+    document.getElementById('sections-view-title').textContent = `${t('sectionsTitlePrefix')}${hotel.name}`;
+    document.getElementById('sections-view-subtitle').textContent = t('sectionsSubtitle');
 
     activeSelectedSection = '';
     backToBigSectionsGrid();
@@ -5914,8 +5952,8 @@
         <div class="big-cat-card" onclick="openSectionAssets('${escapeHtml(catName)}')">
           <div class="big-cat-icon">${emoji}</div>
           <div class="big-cat-title">${escapeHtml(catName)}</div>
-          <div class="big-cat-count">${catAssets.length} معدة</div>
-          ${issuesCount > 0 ? `<div class="big-cat-issues">⚠️ ${issuesCount} تحت الصيانة / متوقفة</div>` : ''}
+          <div class="big-cat-count">${catAssets.length} ${t('sectionsCountUnit')}</div>
+          ${issuesCount > 0 ? `<div class="big-cat-issues">${t('sectionsIssuesPrefix')}${issuesCount}${t('sectionsIssuesSuffix')}</div>` : ''}
         </div>
       `;
     }).join('');
@@ -5939,7 +5977,7 @@
     const isAdmin = currentRole === 'admin';
 
     if (catAssets.length === 0) {
-      grid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:28px;">لا توجد معدات مضافة في قسم "${escapeHtml(catName)}" حالياً.</div>`;
+      grid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text-muted);padding:28px;">${t('sectionsEmptyPrefix')}${escapeHtml(catName)}${t('sectionsEmptySuffix')}</div>`;
       return;
     }
 
@@ -5963,7 +6001,7 @@
             </div>
           </div>
           <div style="display:flex;gap:6px;">
-            <button class="btn btn-primary btn-sm" style="flex:1;" onclick="openAssetFromSection('${escapeHtml(a.id)}')">فتح المعدة</button>
+            <button class="btn btn-primary btn-sm" style="flex:1;" onclick="openAssetFromSection('${escapeHtml(a.id)}')">${t('sectionsOpenMachineBtn')}</button>
             ${isAdmin ? `<button class="btn btn-red btn-sm" onclick="deleteAsset('${escapeHtml(a.id)}')">🗑️</button>` : ''}
           </div>
         </div>
